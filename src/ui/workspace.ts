@@ -5,13 +5,14 @@ import { createPageGrid, type PageGrid } from './page-grid';
 import { History, insert, move, pagesOf, rotate, type Pages } from './page-list';
 import { exportImages } from './export-images';
 import { askImages } from './images-dialog';
+import { askMark } from './marks-dialog';
 import { placeOnPage } from './place-dialog';
 import { createSave, type SaveOptions } from './save-flow';
 import { askSheets } from './sheets-dialog';
 import { askSplit } from './split-dialog';
 import { Unsaved } from './unsaved';
 
-export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place';
+export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | 'text' | 'watermark' | 'edges';
 
 export interface Workspace {
   /** Shows the files as one list of pages. Asks first when that would drop work, and closes the new files if the user keeps the old ones. */
@@ -195,20 +196,35 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     await run((_, own) => exportImages(pages, { ...own, ...options, positions }, ask, translate), () => false);
   }
 
-  async function place(): Promise<void> {
+  async function place(text = false): Promise<void> {
     if (!history || !grid || grid.dragging) return;
     const pages = history.current;
     const { selected } = grid;
     const chosen = selected.size ? pages.filter(page => selected.has(page.id)) : pages.slice(0, 1);
     const [first, ...others] = chosen;
     try {
-      const changed = await placeOnPage(first!, pages.indexOf(first!) + 1, others, translate);
+      const changed = await placeOnPage(first!, { number: pages.indexOf(first!) + 1, others, text }, translate);
       if (!changed || history?.current !== pages) return;
       const same = [...changed].every(([id, overlays]) => !overlays.length && !pages.find(page => page.id === id)!.overlays.length);
       if (!same) change(pages.map(page => changed.has(page.id) ? { ...page, overlays: changed.get(page.id)! } : page));
     } catch {
       if (history?.current === pages) await ask({ title: 'pageFailed', details: ['saveFailedDetail'] });
     }
+  }
+
+  async function mark(kind: 'watermark' | 'edges'): Promise<void> {
+    if (!history || !grid || grid.dragging) return;
+    const pages = history.current;
+    const answer = await askMark(kind, pages, grid.selected, translate);
+    if (!answer || history?.current !== pages) return;
+    const positions = new Set(answer.positions);
+    change(pages.map((page, position) => {
+      if (!positions.has(position) || !answer.mark && !page.marks?.[kind]) return page;
+      const { [kind]: _, ...others } = page.marks ?? {};
+      const marks = answer.mark ? { ...others, [kind]: answer.mark } : others;
+      const { marks: __, ...rest } = page;
+      return Object.keys(marks).length ? { ...rest, marks } : rest;
+    }));
   }
 
   for (const button of tools) {
@@ -247,6 +263,9 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   find('#make-sheets').addEventListener('click', () => void sheets());
   find('#export-images').addEventListener('click', () => void images());
   find('#place-content').addEventListener('click', () => void place());
+  find('#add-text').addEventListener('click', () => void place(true));
+  find('#add-watermark').addEventListener('click', () => void mark('watermark'));
+  find('#add-edges').addEventListener('click', () => void mark('edges'));
 
   find('#close-file').addEventListener('click', async () => {
     if (!await mayDrop()) return;
@@ -262,8 +281,14 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
       }
       show(pdfs);
       name.focus();
-      const start = { split, sheets, export: images, place }[tool as string];
-      await start?.();
+      switch (tool) {
+        case 'split': return split();
+        case 'sheets': return sheets();
+        case 'export': return images();
+        case 'place': return place();
+        case 'text': return place(true);
+        case 'watermark': case 'edges': return mark(tool);
+      }
     },
     add(pdfs) {
       if (!history || !grid) return;

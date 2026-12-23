@@ -100,8 +100,8 @@ test('puts pictures and symbols on the right pages, once in the file', async () 
     return asItems(saved, page.node.get(PDFName.of('Contents')))
       .map(ref => new TextDecoder().decode(decodePDFRawStream(saved.context.lookup(ref) as PDFRawStream).decode())).join('');
   });
-  expect(content[0]).toContain('40 0 0 20 80 40 cm');
-  expect(content[0]).toContain('0 40 -20 0 110 30 cm'); // Turned against the clock, around the same middle.
+  expect(content[0]).toContain('q 1 0 0 1 100 50 cm\n40 0 0 20 -20 -10 cm\n');
+  expect(content[0]).toContain('q 0 1 -1 0 100 50 cm\n40 0 0 20 -20 -10 cm\n'); // Turned against the clock, around the same middle.
   expect(content[1]).toBe('');
   expect(content[2]!.match(/ [Sf]$|^[Sf]$/gm)).toHaveLength(7);
   for (const text of content) expect((text.match(/\bq\b/g) ?? []).length).toBe((text.match(/\bQ\b/g) ?? []).length);

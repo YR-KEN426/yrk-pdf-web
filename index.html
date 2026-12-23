@@ -99,6 +99,18 @@
             <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="56" height="72" rx="4" fill="#ffffff" stroke="#7d1515" stroke-width="2"/><path d="M14 18h36M14 28h28" stroke="#b9a3a1" stroke-width="3" stroke-linecap="round"/><path d="M34 52l14 14 34-38" fill="none" stroke="#c62828" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="place" data-i18n="symbols"></button></h3><p data-i18n="symbolsDescription"></p></div>
           </li>
+          <li class="tile tile-amber">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#6b4700" stroke-width="2"/><path d="M16 18h44" stroke="#d9c79a" stroke-width="3" stroke-linecap="round"/><rect x="16" y="30" width="78" height="34" rx="2" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5 4"/><path d="M28 40h18M37 40v16M54 38v20" stroke="#0e1116" stroke-width="3" stroke-linecap="round"/></svg>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="text" data-i18n="addTextTool"></button></h3><p data-i18n="addTextToolDescription"></p></div>
+          </li>
+          <li class="tile tile-grey">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="24" y="4" width="62" height="72" rx="4" fill="#ffffff" stroke="#3a4252" stroke-width="2"/><path d="M34 16h42M34 26h42M34 36h42M34 46h42M34 56h42" stroke="#c5cad3" stroke-width="3" stroke-linecap="round"/><path d="M34 62 76 20" stroke="#c62828" stroke-opacity=".45" stroke-width="11"/></svg>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="watermark" data-i18n="watermark"></button></h3><p data-i18n="watermarkDescription"></p></div>
+          </li>
+          <li class="tile tile-green">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="24" y="4" width="62" height="72" rx="4" fill="#ffffff" stroke="#115427" stroke-width="2"/><path d="M34 14h20M48 67h14" stroke="#1b7f3b" stroke-width="4" stroke-linecap="round"/><path d="M34 28h42M34 38h42M34 48h30" stroke="#c5d6ca" stroke-width="3" stroke-linecap="round"/></svg>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="edges" data-i18n="edges"></button></h3><p data-i18n="edgesDescription"></p></div>
+          </li>
         </ul>
       </section>
       <section class="windows-band" id="windows">
@@ -140,6 +152,7 @@
             <button type="button" data-page-tool="later"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><span data-i18n="moveLater"></span></button>
             <button type="button" data-page-tool="delete"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span data-i18n="deletePages"></span></button>
             <button type="button" data-page-tool="keep"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span data-i18n="keepPages"></span></button>
+            <button type="button" id="add-text"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg><span data-i18n="addText"></span></button>
             <button type="button" id="place-content"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg><span data-i18n="placeContent"></span></button>
           </div>
           <div class="tool-group">
@@ -148,6 +161,8 @@
           </div>
           <div class="tool-group">
             <button type="button" data-choose-file="add"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/></svg><span data-i18n="addFiles"></span></button>
+            <button type="button" id="add-watermark"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/></svg><span data-i18n="watermark"></span></button>
+            <button type="button" id="add-edges"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg><span data-i18n="edgesShort"></span></button>
             <button type="button" id="split-file"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg><span data-i18n="splitFile"></span></button>
             <button type="button" id="make-sheets"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span data-i18n="makeSheets"></span></button>
             <button type="button" id="export-images"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19 3 3v-5.5"/><path d="m17 22 3-3"/><circle cx="9" cy="9" r="2"/></svg><span data-i18n="exportImages"></span></button>
@@ -265,6 +280,7 @@
     <dialog id="place-dialog" class="editor" aria-labelledby="place-title">
       <h2 id="place-title" tabindex="-1"></h2>
       <div class="editor-tools">
+        <button type="button" class="button" id="place-text"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg><span data-i18n="addText"></span></button>
         <button type="button" class="button" id="place-picture"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg><span data-i18n="addPicture"></span></button>
         <div class="editor-group" role="group" data-i18n-label="symbolsLabel"><button type="button" class="symbol" data-symbol="check"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="cross"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="box"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="checkedBox"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="dot"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="star"><canvas aria-hidden="true"></canvas></button></div>
         <fieldset class="editor-group"><legend class="visually-hidden" data-i18n="symbolColor"></legend><label class="swatch"><input type="radio" name="symbol-color" value="black" checked><span class="swatch-black"></span><span class="visually-hidden" data-i18n="black"></span></label><label class="swatch"><input type="radio" name="symbol-color" value="blue"><span class="swatch-blue"></span><span class="visually-hidden" data-i18n="blue"></span></label><label class="swatch"><input type="radio" name="symbol-color" value="red"><span class="swatch-red"></span><span class="visually-hidden" data-i18n="red"></span></label><label class="swatch"><input type="radio" name="symbol-color" value="green"><span class="swatch-green"></span><span class="visually-hidden" data-i18n="green"></span></label></fieldset>
@@ -272,6 +288,15 @@
           <button type="button" class="icon-button" id="place-smaller" data-i18n-label="smaller"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
           <button type="button" class="icon-button" id="place-larger" data-i18n-label="larger"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
           <button type="button" class="icon-button" id="place-remove" data-i18n-label="removePlaced"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+        </div>
+      </div>
+      <div class="text-tools" id="text-tools" hidden>
+        <textarea id="text-input" rows="2" data-i18n-label="textBox" autocomplete="off"></textarea>
+        <div class="text-options">
+          <label><span data-i18n="textSize"></span><input type="number" id="text-size" min="4" max="300" step="0.5" inputmode="decimal"></label>
+          <label><span data-i18n="textAlign"></span><select id="text-align"><option value="left" data-i18n="alignLeft"></option><option value="center" data-i18n="alignCenter"></option><option value="right" data-i18n="alignRight"></option></select></label>
+          <label><span data-i18n="textWidth"></span><input type="range" id="text-width" min="5" max="100"></label>
+          <label class="check"><input type="checkbox" id="text-bold"> <span data-i18n="textBold"></span></label>
         </div>
       </div>
       <p class="field-error" id="place-alert" role="alert"></p>
@@ -283,6 +308,53 @@
         <button type="button" class="button" id="place-cancel" data-i18n="cancel"></button>
         <button type="button" class="button button-primary" id="place-confirm" data-i18n="placeConfirm"></button>
       </div>
+    </dialog>
+    <dialog id="watermark-dialog" class="marks" aria-labelledby="watermark-title">
+      <h2 id="watermark-title" data-i18n="watermark"></h2>
+      <form novalidate>
+        <div class="marks-preview"><canvas role="img" data-i18n-label="markPreview"></canvas></div>
+        <div class="marks-fields">
+          <label class="choice"><span data-i18n="watermarkText"></span><textarea name="text" rows="2" autocomplete="off"></textarea></label>
+          <div class="marks-row">
+            <label class="choice"><span data-i18n="textSize"></span><select name="size"><option value="0" data-i18n="sizeFit" selected></option><option value="24">24</option><option value="36">36</option><option value="48">48</option><option value="72">72</option><option value="96">96</option><option value="144">144</option></select></label>
+            <label class="choice"><span data-i18n="watermarkAngle"></span><select name="angle"><option value="45" data-i18n="angleUp" selected></option><option value="0" data-i18n="angleFlat"></option><option value="-45" data-i18n="angleDown"></option><option value="90" data-i18n="angleTall"></option></select></label>
+          </div>
+          <fieldset class="editor-group"><legend data-i18n="textColor"></legend><label class="swatch"><input type="radio" name="color" value="gray" checked><span class="swatch-gray"></span><span class="visually-hidden" data-i18n="gray"></span></label><label class="swatch"><input type="radio" name="color" value="red"><span class="swatch-red"></span><span class="visually-hidden" data-i18n="red"></span></label><label class="swatch"><input type="radio" name="color" value="blue"><span class="swatch-blue"></span><span class="visually-hidden" data-i18n="blue"></span></label><label class="swatch"><input type="radio" name="color" value="black"><span class="swatch-black"></span><span class="visually-hidden" data-i18n="black"></span></label></fieldset>
+          <label class="choice"><span data-i18n="watermarkOpacity"></span><input type="range" name="opacity" min="5" max="100" step="5" value="30"></label>
+          <label class="choice"><span data-i18n="markPages"></span><input type="text" name="pages" autocomplete="off" inputmode="text"></label>
+          <p class="hint" data-i18n="markPagesHelp"></p>
+          <p class="field-error" role="alert"></p>
+          <div class="dialog-actions">
+            <button type="button" class="button" data-remove data-i18n="markRemove" hidden></button>
+            <button type="button" class="button" data-cancel data-i18n="cancel"></button>
+            <button type="submit" class="button button-primary" data-i18n="markConfirm"></button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="edges-dialog" class="marks" aria-labelledby="edges-title">
+      <h2 id="edges-title" data-i18n="edges"></h2>
+      <form novalidate>
+        <div class="marks-preview"><canvas role="img" data-i18n-label="markPreview"></canvas></div>
+        <div class="marks-fields">
+          <label class="choice"><span data-i18n="numberStyle"></span><select data-preset><option value="" data-i18n="numberChoose" selected></option><option value="{page}">1</option><option value="{page} / {pages}">1 / 5</option><option value="หน้า {page} จาก {pages}">หน้า 1 จาก 5</option><option value="Page {page} of {pages}">Page 1 of 5</option><option value="- {page} -">- 1 -</option></select></label>
+          <div class="marks-row marks-edges"><label class="choice"><span data-i18n="headerLeft"></span><input type="text" name="headerLeft" autocomplete="off"></label><label class="choice"><span data-i18n="headerCenter"></span><input type="text" name="headerCenter" autocomplete="off"></label><label class="choice"><span data-i18n="headerRight"></span><input type="text" name="headerRight" autocomplete="off"></label><label class="choice"><span data-i18n="footerLeft"></span><input type="text" name="footerLeft" autocomplete="off"></label><label class="choice"><span data-i18n="footerCenter"></span><input type="text" name="footerCenter" autocomplete="off" value="{page} / {pages}"></label><label class="choice"><span data-i18n="footerRight"></span><input type="text" name="footerRight" autocomplete="off"></label></div>
+          <p class="hint" data-i18n="edgesHelp"></p>
+          <div class="marks-row">
+            <label class="choice"><span data-i18n="textSize"></span><select name="size"><option value="8">8</option><option value="9">9</option><option value="10" selected>10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option></select></label>
+            <label class="choice"><span data-i18n="firstNumber"></span><input type="number" name="first" min="0" max="99999" step="1" value="1" inputmode="numeric"></label>
+          </div>
+          <fieldset class="editor-group"><legend data-i18n="textColor"></legend><label class="swatch"><input type="radio" name="color" value="gray"><span class="swatch-gray"></span><span class="visually-hidden" data-i18n="gray"></span></label><label class="swatch"><input type="radio" name="color" value="red"><span class="swatch-red"></span><span class="visually-hidden" data-i18n="red"></span></label><label class="swatch"><input type="radio" name="color" value="blue"><span class="swatch-blue"></span><span class="visually-hidden" data-i18n="blue"></span></label><label class="swatch"><input type="radio" name="color" value="black" checked><span class="swatch-black"></span><span class="visually-hidden" data-i18n="black"></span></label></fieldset>
+          <label class="choice"><span data-i18n="markPages"></span><input type="text" name="pages" autocomplete="off" inputmode="text"></label>
+          <p class="hint" data-i18n="markPagesHelp"></p>
+          <p class="field-error" role="alert"></p>
+          <div class="dialog-actions">
+            <button type="button" class="button" data-remove data-i18n="markRemove" hidden></button>
+            <button type="button" class="button" data-cancel data-i18n="cancel"></button>
+            <button type="submit" class="button button-primary" data-i18n="markConfirm"></button>
+          </div>
+        </div>
+      </form>
     </dialog>
     <dialog id="ask-dialog" aria-labelledby="ask-title">
       <h2 id="ask-title" tabindex="-1" aria-describedby="ask-details"></h2>

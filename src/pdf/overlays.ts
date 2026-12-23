@@ -1,4 +1,6 @@
-import { multiply, quarterTurn, type Matrix } from './matrix';
+import type { FontWeight, TextFont } from '../thai/font';
+import type { ShapedText } from '../thai/shape';
+import { multiply, turnBy, type Matrix } from './matrix';
 import type { Picture } from './pictures';
 
 type Step = readonly ['M' | 'L', number, number] | readonly ['C', number, number, number, number, number, number] | readonly ['Z'];
@@ -43,9 +45,21 @@ export interface SymbolContent {
   readonly color: readonly [number, number, number];
 }
 
+/** Text in a box. Its sizes are parts of the font size, so the size of the overlay says how large the letters are. */
+export interface TextContent {
+  /** As typed. */
+  readonly text: string;
+  readonly weight: FontWeight;
+  readonly font: TextFont;
+  readonly color: SymbolContent['color'];
+  readonly align: 'left' | 'center' | 'right';
+  readonly width: number;
+  readonly lines: readonly ShapedText[];
+}
+
 /** Something put on top of a page. */
 export interface Overlay {
-  readonly content: PictureContent | SymbolContent;
+  readonly content: PictureContent | SymbolContent | TextContent;
   /** The middle, in the page's own points before the page is turned. */
   readonly x: number;
   readonly y: number;
@@ -54,15 +68,67 @@ export interface Overlay {
   readonly height: number;
   /** How far the page was turned then. It stands straight at that turn, and turns with the page after that. */
   readonly turn: number;
+  /** A slant on top of that, against the clock. */
+  readonly angle?: number;
+  /** From 0 to 1. */
+  readonly opacity?: number;
+  /** The same on many pages, such as a page number. Not part of what the page says. */
+  readonly repeated?: boolean;
 }
 
-/** From a square of 1 by 1 to the page. */
-export function place({ x, y, width, height, turn }: Overlay): Matrix {
-  return multiply(multiply([width, 0, 0, height, -width / 2, -height / 2], quarterTurn(turn)), [1, 0, 0, 1, x, y]);
+/** From the middle of the overlay to the page. */
+export const place = ({ x, y, turn, angle = 0 }: Overlay): Matrix => multiply(turnBy(turn + angle), [1, 0, 0, 1, x, y]);
+
+/** From a square of 1 by 1 to a box around the middle. */
+export const boxed = (width: number, height: number): Matrix => [width, 0, 0, height, -width / 2, -height / 2];
+
+/** Characters the font does not have. */
+export const missingIn = ({ lines }: TextContent): string[] => [...new Set(lines.flatMap(line => line.missing))];
+
+export const lineHeight = ({ ascent, descent, unitsPerEm }: TextFont): number => (ascent - descent) / unitsPerEm;
+
+/** Where the baseline of each line starts, from the middle of the box, in parts of the font size. */
+export function linePlaces({ lines, font, width, align }: TextContent): [number, number][] {
+  const height = lineHeight(font);
+  return lines.map((line, index) => [
+    -width / 2 + (align === 'left' ? 0 : (width - line.width) / (align === 'center' ? 2 : 1)),
+    (lines.length / 2 - index) * height - font.ascent / font.unitsPerEm,
+  ]);
 }
 
-/** Draws the content in a square of 1 by 1, with y going up. */
-export function drawContent(context: CanvasRenderingContext2D, content: Overlay['content']): void {
+const outlines = new WeakMap<TextFont, Map<number, Path2D>>();
+
+function drawText(context: CanvasRenderingContext2D, content: TextContent, width: number): void {
+  const { font, lines, color } = content;
+  let shapes = outlines.get(font);
+  if (!shapes) outlines.set(font, shapes = new Map());
+  const size = width / content.width;
+  const em = size / font.unitsPerEm;
+  const places = linePlaces(content);
+  // One shape for all letters: see-through letters that touch must not get darker there.
+  const all = new Path2D();
+  lines.forEach(({ glyphs }, index) => {
+    let [pen, base] = places[index]!;
+    for (const { id, x, y, advance } of glyphs) {
+      let shape = shapes.get(id);
+      if (!shape) shapes.set(id, shape = new Path2D(font.shaper.glyphToPath(id)));
+      all.addPath(shape, { a: em, d: em, e: (pen + x) * size, f: (base + y) * size });
+      pen += advance;
+    }
+  });
+  context.fillStyle = cssColor(color);
+  context.fill(all);
+}
+
+const cssColor = (color: SymbolContent['color']): string => `rgb(${color.map(part => Math.round(part * 255)).join(' ')})`;
+
+/** Draws the content around the middle, with y going up. */
+export function drawContent(context: CanvasRenderingContext2D, content: Overlay['content'], width: number, height: number): void {
+  if ('lines' in content) {
+    drawText(context, content, width);
+    return;
+  }
+  context.transform(...boxed(width, height));
   if ('bitmap' in content) {
     context.save();
     context.transform(1, 0, 0, -1, 0, 1);
@@ -71,8 +137,7 @@ export function drawContent(context: CanvasRenderingContext2D, content: Overlay[
     context.restore();
     return;
   }
-  const color = `rgb(${content.color.map(part => Math.round(part * 255)).join(' ')})`;
-  context.fillStyle = context.strokeStyle = color;
+  context.fillStyle = context.strokeStyle = cssColor(content.color);
   context.lineCap = context.lineJoin = 'round';
   for (const { steps, line } of symbols[content.symbol] as Shape[]) {
     context.beginPath();
@@ -97,7 +162,8 @@ export function drawOverlays(context: CanvasRenderingContext2D, transform: numbe
     context.save();
     context.setTransform(...transform as [number, number, number, number, number, number]);
     context.transform(...place(overlay));
-    drawContent(context, overlay.content);
+    context.globalAlpha = overlay.opacity ?? 1;
+    drawContent(context, overlay.content, overlay.width, overlay.height);
     context.restore();
   }
 }

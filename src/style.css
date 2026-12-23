@@ -249,6 +249,49 @@ dialog .swatch { position: relative; display: grid; place-items: center; width: 
 .placed-handle { position: absolute; right: -14px; bottom: -14px; display: none; width: 28px; height: 28px; cursor: nwse-resize; }
 .placed-handle::after { content: ''; position: absolute; inset: 7px; border: 2px solid #fff; border-radius: 50%; background: #1764c0; }
 .placed.current .placed-handle { display: block; }
+.placed.text { outline: 1px dashed #1764c0; }
+.placed.text.current, .placed.text:focus-visible { outline: 2px solid #1764c0; }
+.placed.text .placed-handle { cursor: ew-resize; }
+.text-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.text-tools[hidden] { display: none; }
+.text-tools textarea { flex: 1 1 260px; min-width: 0; }
+.text-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+.text-options label { font-size: 14px; }
+.text-options input[type="number"], .text-options select { display: block; min-height: 44px; }
+.text-options input[type="number"] { width: 90px; }
+.text-options input[type="range"] { display: block; width: 130px; height: 44px; accent-color: var(--accent); }
+.text-tools textarea, .text-options input[type="number"], .text-options select, .marks textarea, .marks input[type="text"], .marks input[type="number"] { padding: 8px 12px; border: 1px solid var(--muted); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-weight: 400; }
+.text-tools textarea, .marks textarea { min-height: 62px; resize: vertical; }
+.marks { width: min(940px, calc(100% - 16px)); max-width: none; }
+.marks form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 22px; }
+.marks-preview { display: grid; place-items: center; align-self: start; padding: 14px; border-radius: 12px; background: var(--hero); }
+.marks-preview canvas { display: block; max-width: 100%; max-height: 60vh; background: #fff; box-shadow: 0 4px 14px rgb(14 17 22 / 25%); }
+.marks-fields > :first-child { margin-top: 0; }
+.marks textarea, .marks input[type="text"], .marks input[type="number"], .marks input[type="range"] { display: block; width: 100%; min-height: 48px; margin-top: 6px; }
+.marks input[type="range"] { accent-color: var(--accent); }
+.marks-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.marks-edges { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
+.marks-edges .choice { font-size: 14px; }
+.marks fieldset { margin-top: 14px; flex-wrap: wrap; }
+.marks legend { padding: 0; font-weight: 600; }
+.marks .hint { margin: 6px 0 0; font-size: 14px; }
+.swatch .swatch-gray { background: #808080; }
+@media (min-width: 900px) {
+  /* Every tool shows: nothing tells a mouse user that a row can scroll. */
+  .toolbar-row { max-width: none; flex-wrap: wrap; }
+}
+@media (max-width: 700px) {
+  /* One row for each kind of tool leaves room for the page. */
+  .editor-tools, .text-options { position: relative; flex-wrap: nowrap; overflow-x: auto; padding: 5px; margin: -5px; }
+  .editor-tools > *, .text-options > * { flex: none; }
+  .text-options { min-width: 0; max-width: calc(100% + 10px); }
+  .editor #place-help { font-size: 14px; line-height: 1.4; }
+  .editor .dialog-actions { margin-top: 0; }
+  .marks { padding: 16px; }
+  .marks form { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .marks-preview canvas { max-height: 34vh; }
+  .marks-edges { grid-template-columns: minmax(0, 1fr); }
+}
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 dialog { width: min(460px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--muted); border-radius: 22px; background: var(--bg); color: var(--text); }
 dialog::backdrop { background: rgb(14 17 22 / 55%); }

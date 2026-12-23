@@ -1,4 +1,5 @@
 import * as hb from 'harfbuzzjs';
+import { OpenProblem } from '../pdf/open';
 
 export type FontWeight = 'regular' | 'bold';
 
@@ -29,10 +30,13 @@ const loaded = new Map<FontWeight, Promise<TextFont>>();
 export function loadFont(weight: FontWeight): Promise<TextFont> {
   let font = loaded.get(weight);
   if (!font) {
-    font = fetch(files[weight]).then(async response => {
-      if (!response.ok) throw new TypeError('Failed to fetch a font');
-      return readFont(weight === 'bold' ? 'Sarabun-Bold' : 'Sarabun-Regular', new Uint8Array(await response.arrayBuffer()));
-    });
+    const download = async (): Promise<Uint8Array> => {
+      const response = await fetch(files[weight]);
+      if (!response.ok) throw new Error(`No font: ${response.status}`);
+      return new Uint8Array(await response.arrayBuffer());
+    };
+    font = download().catch(error => { throw new OpenProblem('connection', { cause: error }); })
+      .then(bytes => readFont(weight === 'bold' ? 'Sarabun-Bold' : 'Sarabun-Regular', bytes));
     loaded.set(weight, font);
     font.catch(() => loaded.delete(weight));
   }

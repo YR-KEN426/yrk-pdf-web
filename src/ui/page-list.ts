@@ -1,5 +1,6 @@
 import type { OpenedPdf } from '../pdf/open';
 import type { Overlay } from '../pdf/overlays';
+import type { PageMarks } from '../pdf/page-marks';
 
 export interface PageEntry {
   readonly id: number;
@@ -8,8 +9,10 @@ export interface PageEntry {
   readonly index: number;
   /** Clockwise turn added by the user: 0, 90, 180 or 270. */
   readonly rotation: number;
-  /** Pictures and symbols put on top of the page. */
+  /** Text, pictures and symbols put on top of the page. */
   readonly overlays: readonly Overlay[];
+  /** Watermark, header and footer. */
+  readonly marks?: PageMarks;
 }
 
 export type Pages = readonly PageEntry[];

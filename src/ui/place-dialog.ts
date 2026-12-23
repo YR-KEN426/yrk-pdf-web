@@ -1,7 +1,7 @@
 import type { PageViewport } from 'pdfjs-dist';
 import type { TranslationKey } from '../i18n';
 import { OpenProblem, maxFileBytes, problemKind } from '../pdf/open';
-import { drawContent, type Overlay, type SymbolContent, type SymbolName } from '../pdf/overlays';
+import { drawContent, lineHeight, missingIn, type Overlay, type SymbolContent, type SymbolName, type TextContent } from '../pdf/overlays';
 import { readPicture } from '../pdf/pictures';
 import type { PageEntry } from './page-list';
 import { problems } from './problems';
@@ -9,6 +9,9 @@ import { problems } from './problems';
 /** Larger pictures are only made smaller for the screen. The file gets the whole picture. */
 const screenPixels = 2000;
 const colors: Record<string, SymbolContent['color']> = { black: [0, 0, 0], blue: [0.08, 0.24, 0.75], red: [0.78, 0.16, 0.16], green: [0.05, 0.45, 0.2] };
+/** Points, for a new text. */
+const textSize = 16;
+const [minTextSize, maxTextSize] = [4, 300];
 const symbolKeys: Record<SymbolName, TranslationKey> = {
   check: 'symbolCheck', cross: 'symbolCross', box: 'symbolBox', checkedBox: 'symbolCheckedBox', dot: 'symbolDot', star: 'symbolStar',
 };
@@ -43,16 +46,24 @@ function drawItem(canvas: HTMLCanvasElement, { content, width, height, turned }:
   const context = canvas.getContext('2d')!;
   context.translate(canvas.width / 2, canvas.height / 2);
   context.rotate(turned * Math.PI / 180);
-  context.scale(width * density, -height * density);
-  context.translate(-0.5, -0.5);
-  drawContent(context, content);
+  context.scale(density, -density);
+  drawContent(context, content, width, height);
+}
+
+export interface PlaceOptions {
+  /** The number of the page, for the title. */
+  number: number;
+  /** New things go on these pages too. */
+  others: PageEntry[];
+  /** Starts with a new text. */
+  text: boolean;
 }
 
 /**
- * Lets the user put pictures and symbols on a page, and move, size or remove those already there. New ones also go on the
+ * Lets the user put text, pictures and symbols on a page, and move, size or remove those already there. New ones also go on the
  * other pages, at the same place. Resolves to the overlays of each page that changed, or undefined when the user cancels.
  */
-export async function placeOnPage(entry: PageEntry, number: number, others: PageEntry[], translate: (key: TranslationKey) => string): Promise<Map<number, Overlay[]> | undefined> {
+export async function placeOnPage(entry: PageEntry, { number, others, text: startWithText }: PlaceOptions, translate: (key: TranslationKey) => string): Promise<Map<number, Overlay[]> | undefined> {
   const dialog = document.querySelector<HTMLDialogElement>('#place-dialog')!;
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector<T>(selector)!;
   const area = find('#place-area');
@@ -62,14 +73,24 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
   const removeButton = find<HTMLButtonElement>('#place-remove');
   const [smaller, larger] = [find<HTMLButtonElement>('#place-smaller'), find<HTMLButtonElement>('#place-larger')];
   const confirm = find<HTMLButtonElement>('#place-confirm');
+  const textTools = find('#text-tools');
+  const textInput = find<HTMLTextAreaElement>('#text-input');
+  const sizeInput = find<HTMLInputElement>('#text-size');
+  const boldInput = find<HTMLInputElement>('#text-bold');
+  const alignInput = find<HTMLSelectElement>('#text-align');
+  const widthInput = find<HTMLInputElement>('#text-width');
   const listeners = new AbortController();
   const { signal } = listeners;
   const items: Item[] = [];
   let current: Item | undefined;
   let viewport: PageViewport | undefined;
   let edited = false;
-  /** Pictures still being read. Confirming now would leave them out. */
+  /** Pictures and fonts still being read. Confirming now would leave them out. */
   let reading = 0;
+  /** Units of the screen for a point on paper. */
+  let scale = 1;
+  let text: typeof import('../thai/text-box') | undefined;
+  let fonts: import('../thai/text-box').Fonts | undefined;
 
   const colorOf = (): SymbolContent['color'] => colors[find<HTMLInputElement>('[name="symbol-color"]:checked').value]!;
 
@@ -77,6 +98,50 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     current = item;
     for (const other of items) other.element.classList.toggle('current', other === item);
     for (const button of [removeButton, smaller, larger]) button.disabled = !item;
+    showTextTools();
+  }
+
+  /** The font size of a text on the screen. */
+  const letterSize = (item: Item): number => 'lines' in item.content ? item.width / item.content.width : 0;
+
+  function showTextTools(): void {
+    const content = current?.content;
+    textTools.hidden = !content || !('lines' in content);
+    if (!content || 'bitmap' in content) return;
+    const color = Object.keys(colors).find(name => colors[name]!.every((part, index) => part === content.color[index]));
+    if (color) find<HTMLInputElement>(`[name="symbol-color"][value="${color}"]`).checked = true;
+    if (!('lines' in content)) return;
+    // What the user is typing in stays as it is.
+    if (textInput.value !== content.text) textInput.value = content.text;
+    if (document.activeElement !== sizeInput) sizeInput.value = String(Math.round(letterSize(current!) / scale * 10) / 10);
+    boldInput.checked = content.weight === 'bold';
+    alignInput.value = content.align;
+    widthInput.value = String(Math.round(current!.width / viewport!.width * 100));
+  }
+
+  /** Breaks the lines of a text again after a change. Its top left corner stays where it is. */
+  function changeText(item: Item, change: Partial<Pick<TextContent, 'text' | 'weight' | 'align' | 'color'>> & { size?: number; width?: number }): void {
+    if (!('lines' in item.content) || !text || !fonts) return;
+    edited = true;
+    const { size: wanted, width = item.width, ...style } = change;
+    const size = Math.max(minTextSize * scale, Math.min(maxTextSize * scale, wanted ?? letterSize(item)));
+    const before = [item.width, item.height] as const;
+    // Room for one letter at least.
+    item.width = Math.max(size, Math.min(2 * Math.max(viewport!.width, viewport!.height), width));
+    const content = text.layText(fonts, { ...item.content, ...style }, item.width / size);
+    item.content = content;
+    item.height = content.lines.length * lineHeight(content.font) * size;
+    const [right, down] = [(item.width - before[0]) / 2, (item.height - before[1]) / 2];
+    const angle = item.turned * Math.PI / 180;
+    item.x += right * Math.cos(angle) - down * Math.sin(angle);
+    item.y += right * Math.sin(angle) + down * Math.cos(angle);
+    settle(item);
+    drawItem(item.element.querySelector('canvas')!, item);
+    item.element.classList.toggle('empty', !content.text.trim());
+    item.element.setAttribute('aria-label', content.text.trim() || translate('textBox'));
+    showTextTools();
+    const missing = missingIn(content);
+    alert.textContent = missing.length ? translate('textMissing').replace('{text}', missing.join(' ')) : '';
   }
 
   /** Keeps the middle on the page, so that nothing gets lost outside it. */
@@ -93,6 +158,13 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
   }
 
   function resize(item: Item, factor: number): void {
+    if ('lines' in item.content) {
+      const size = letterSize(item);
+      // The box grows along, so the lines stay as they are.
+      const own = Math.max(minTextSize * scale / size, Math.min(maxTextSize * scale / size, factor));
+      changeText(item, { size: size * own, width: item.width * own });
+      return;
+    }
     edited = true;
     const most = 2 * Math.max(viewport!.width, viewport!.height);
     const least = Math.max(6 / Math.min(item.width, item.height), 6 / Math.max(item.width, item.height));
@@ -103,8 +175,10 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     drawItem(item.element.querySelector('canvas')!, item);
   }
 
+  const isBlank = ({ content }: Item): boolean => 'lines' in content && !content.text.trim();
+
   function remove(item: Item): void {
-    edited = true;
+    if (!item.added || !isBlank(item)) edited = true;
     const index = items.indexOf(item);
     items.splice(index, 1);
     item.element.remove();
@@ -118,7 +192,9 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     element.className = 'placed';
     element.tabIndex = 0;
     element.setAttribute('role', 'group');
-    element.setAttribute('aria-label', 'picture' in content ? content.picture.name : translate(symbolKeys[content.symbol]));
+    element.setAttribute('aria-label', 'picture' in content ? content.picture.name
+      : 'lines' in content ? content.text.trim() || translate('textBox') : translate(symbolKeys[content.symbol]));
+    if ('lines' in content) element.classList.add('text', ...content.text.trim() ? [] : ['empty']);
     element.setAttribute('aria-describedby', 'place-help');
     const handle = document.createElement('span');
     handle.className = 'placed-handle';
@@ -135,7 +211,7 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
       event.preventDefault();
       element.focus({ preventScroll: true });
       element.setPointerCapture(event.pointerId);
-      const start = { x: event.clientX, y: event.clientY, itemX: item.x, itemY: item.y };
+      const start = { x: event.clientX, y: event.clientY, itemX: item.x, itemY: item.y, width: item.width };
       const sizing = event.target === handle;
       const middle = stage.getBoundingClientRect();
       const distance = (at: PointerEvent): number => Math.max(1, Math.hypot(at.clientX - middle.left - item.x, at.clientY - middle.top - item.y));
@@ -145,7 +221,9 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
         if (move.pointerId !== event.pointerId) return;
         if (sizing) {
           const now = distance(move);
-          resize(item, now / before);
+          // The corner of a text sets its width. A text on its side has no corner to follow.
+          if ('lines' in item.content) changeText(item, { width: item.turned ? item.width * now / before : start.width + move.clientX - start.x });
+          else resize(item, now / before);
           before = now;
         } else {
           edited = true;
@@ -167,6 +245,7 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
         settle(item);
       } else if (event.key === '+' || event.key === '=') resize(item, 1.1);
       else if (event.key === '-') resize(item, 1 / 1.1);
+      else if (event.key === 'Enter' && 'lines' in item.content) textInput.focus();
       else if (event.key === 'Delete' || event.key === 'Backspace') remove(item);
       else return;
       event.preventDefault();
@@ -175,12 +254,39 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
   }
 
   /** Puts something new in the part of the page that shows, a little lower each time. */
-  function addNew(content: Overlay['content'], width: number, height: number): void {
-    edited = true;
+  function addNew(content: Overlay['content'], width: number, height: number): Item {
+    edited ||= !('lines' in content); // An empty text is nothing yet.
     const shown = Math.min(viewport!.height, area.clientHeight);
     const offset = items.filter(item => item.added).length % 8 * 14;
     const item = add(content, { x: viewport!.width / 2 + offset, y: Math.min(viewport!.height, area.scrollTop + shown / 2 + offset), width, height, turned: 0, added: true });
     item.element.focus({ preventScroll: true });
+    return item;
+  }
+
+  async function loadText(): Promise<void> {
+    if (fonts) return;
+    const module = await import('../thai/text-box');
+    [text, fonts] = [module, await module.loadFonts()];
+  }
+
+  async function addText(): Promise<void> {
+    alert.textContent = '';
+    reading++;
+    confirm.disabled = true;
+    try {
+      await loadText();
+      if (signal.aborted) return;
+      const size = textSize * scale;
+      const width = viewport!.width * 0.6;
+      const content = text!.layText(fonts!, { text: '', weight: 'regular', align: 'left', color: colorOf() }, width / size);
+      addNew(content, width, lineHeight(content.font) * size);
+      textInput.focus();
+    } catch (error) {
+      if (!signal.aborted) alert.textContent = translate(problems[problemKind(error)][0]);
+    } finally {
+      reading--;
+      if (!signal.aborted) confirm.disabled = reading > 0;
+    }
   }
 
   async function addPicture(file: File): Promise<void> {
@@ -207,16 +313,17 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     }
   }
 
-  function overlay(item: Item, view: PageViewport, turn: number, x: number, y: number, scale: number): Overlay {
+  function overlay(item: Item, view: PageViewport, turn: number, x: number, y: number, unit: number): Overlay {
     const [pageX, pageY] = view.convertToPdfPoint(x, y) as [number, number];
-    return { content: item.content, x: pageX, y: pageY, width: item.width / scale, height: item.height / scale, turn: mod(turn - item.turned) };
+    return { content: item.content, x: pageX, y: pageY, width: item.width / unit, height: item.height / unit, turn: mod(turn - item.turned) };
   }
 
   async function result(): Promise<Map<number, Overlay[]>> {
     const view = viewport!;
     const own = scaleOf(view);
-    const changed = new Map([[entry.id, items.map(item => overlay(item, view, view.rotation, item.x, item.y, own))]]);
-    const added = items.filter(item => item.added);
+    const used = items.filter(item => !isBlank(item));
+    const changed = new Map([[entry.id, used.map(item => overlay(item, view, view.rotation, item.x, item.y, own))]]);
+    const added = used.filter(item => item.added);
     if (!added.length) return changed;
     for (const other of others) {
       const { viewport: otherView } = await viewOf(other);
@@ -243,7 +350,7 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     dialog.addEventListener('cancel', event => { event.preventDefault(); resolve(undefined); }, { signal });
   });
   const confirmed = new Promise<true>(resolve => { confirm.addEventListener('click', () => resolve(true), { signal }); });
-  const parts = [area, find('.editor-tools')];
+  const parts = [area, find('.editor-tools'), textTools];
   const canvas = document.createElement('canvas');
   try {
     const view = await Promise.race([viewOf(entry), cancelled]);
@@ -251,7 +358,7 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     const { page, viewport: natural } = view;
     const [width, height] = [area.clientWidth - 24, area.clientHeight - 24];
     // Fits the page in the window, but a low window scrolls rather than making it too small to work on.
-    const scale = Math.min(width / natural.width, Math.max(height, 480) / natural.height, 4);
+    scale = Math.min(width / natural.width, Math.max(height, 480) / natural.height, 4);
     viewport = natural.clone({ scale: scaleOf(natural) ? scale : 1 });
     stage.style.width = `${viewport.width}px`;
     stage.style.height = `${viewport.height}px`;
@@ -261,6 +368,10 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     canvas.height = Math.max(1, Math.round(sharp.height));
     const drawing = page.render({ canvas, viewport: sharp });
     const drawn = Promise.race([drawing.promise, entry.source.workerFailed]).catch(() => { if (!signal.aborted) alert.textContent = translate('pageFailed'); });
+    if (entry.overlays.some(({ content }) => 'lines' in content)) {
+      const loaded = await Promise.race([loadText().then(() => true), cancelled]);
+      if (!loaded) return undefined;
+    }
     const size = scaleOf(viewport);
     for (const old of entry.overlays) {
       const [x, y] = viewport.convertToViewportPoint(old.x, old.y) as [number, number];
@@ -277,12 +388,26 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     }
     for (const radio of dialog.querySelectorAll('[name="symbol-color"]')) {
       radio.addEventListener('change', () => {
-        if (!current || !('symbol' in current.content)) return;
+        if (!current || 'bitmap' in current.content) return;
+        if ('lines' in current.content) {
+          changeText(current, { color: colorOf() });
+          return;
+        }
         edited = true;
         current.content = { ...current.content, color: colorOf() };
         drawItem(current.element.querySelector('canvas')!, current);
       }, { signal });
     }
+    find('#place-text').addEventListener('click', () => void addText(), { signal });
+    textInput.addEventListener('input', () => { if (current) changeText(current, { text: textInput.value }); }, { signal });
+    sizeInput.addEventListener('input', () => {
+      const wanted = Number(sizeInput.value);
+      if (current && wanted >= minTextSize && wanted <= maxTextSize) changeText(current, { size: wanted * scale });
+    }, { signal });
+    sizeInput.addEventListener('blur', showTextTools, { signal });
+    boldInput.addEventListener('change', () => { if (current) changeText(current, { weight: boldInput.checked ? 'bold' : 'regular' }); }, { signal });
+    alignInput.addEventListener('change', () => { if (current) changeText(current, { align: alignInput.value as TextContent['align'] }); }, { signal });
+    widthInput.addEventListener('input', () => { if (current) changeText(current, { width: viewport!.width * Number(widthInput.value) / 100 }); }, { signal });
     find('#place-picture').addEventListener('click', () => input.click(), { signal });
     input.addEventListener('change', () => {
       const file = input.files?.[0];
@@ -293,6 +418,7 @@ export async function placeOnPage(entry: PageEntry, number: number, others: Page
     smaller.addEventListener('click', () => { if (current) resize(current, 1 / 1.1); }, { signal });
     larger.addEventListener('click', () => { if (current) resize(current, 1.1); }, { signal });
     confirm.disabled = false;
+    if (startWithText) void addText();
     const accepted = await Promise.race([confirmed, cancelled]);
     drawing.cancel();
     for (const part of parts) part.inert = true;

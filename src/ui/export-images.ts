@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../i18n';
 import { problemKind } from '../pdf/open';
 import type { ImageKind } from '../pdf/page-images';
+import { allOverlays } from './all-overlays';
 import type { Ask } from './ask';
 import { baseName, breathe, download } from './download';
 import type { Pages } from './page-list';
@@ -31,7 +32,9 @@ export async function exportImages(pages: Pages, { signal, positions, kind, dpi,
     for (const [index, position] of positions.entries()) {
       onProgress(index + 1, positions.length);
       await breathe();
-      const bytes = await pageImage(pages[position]!, dpi, kind, signal);
+      const page = pages[position]!;
+      const overlays = await allOverlays(page, position, pages.length);
+      const bytes = await pageImage({ ...page, overlays }, dpi, kind, signal);
       if (!bytes || signal.aborted) return false;
       if (positions.length === 1) single = bytes;
       else zip.add({ name: `${name}-${String(position + 1).padStart(digits, '0')}.${extension}`, bytes });

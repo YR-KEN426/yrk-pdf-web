@@ -3,6 +3,7 @@ import Sortable from 'sortablejs';
 import type { TranslationKey } from '../i18n';
 import { drawOverlays } from '../pdf/overlays';
 import { RenderQueue } from '../pdf/render-queue';
+import { allOverlays } from './all-overlays';
 import type { PageEntry, Pages } from './page-list';
 
 /** Share of the frame a page may fill, so its shadow and the check mark have room. */
@@ -13,6 +14,8 @@ interface Cell {
   button: HTMLButtonElement;
   frame: HTMLElement;
   paper: HTMLElement;
+  /** The place that the page was drawn for, when it shows its number. */
+  place: string;
   /** Set while the page is near the screen. A new object each time, so late work for an old visit is dropped. */
   visit?: { task?: RenderTask };
 }
@@ -60,7 +63,7 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
     const button = (template.content.cloneNode(true) as DocumentFragment).querySelector('button')!;
     button.dataset.id = String(entry.id);
     button.tabIndex = -1;
-    const cell: Cell = { entry, button, frame: button.querySelector<HTMLElement>('.page-frame')!, paper: button.querySelector<HTMLElement>('.paper')! };
+    const cell: Cell = { entry, button, frame: button.querySelector<HTMLElement>('.page-frame')!, paper: button.querySelector<HTMLElement>('.paper')!, place: '' };
     cells.set(entry.id, cell);
     return cell;
   }
@@ -86,7 +89,9 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
   async function draw(cell: Cell, visit: NonNullable<Cell['visit']>): Promise<void> {
     const left = (): boolean => cell.visit !== visit;
     if (left()) return;
-    const { source, index, rotation, overlays } = cell.entry;
+    const { entry } = cell;
+    const { source, index, rotation } = entry;
+    const [position, total] = [order.indexOf(cell), order.length];
     try {
       const page = await Promise.race([source.document.getPage(index + 1), source.workerFailed]);
       if (left()) return;
@@ -103,6 +108,7 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
       visit.task = page.render({ canvas, viewport });
       try {
         await Promise.race([visit.task.promise, source.workerFailed]);
+        const overlays = left() ? [] : await allOverlays(entry, position, total);
         if (!left()) drawOverlays(canvas.getContext('2d')!, viewport.transform, overlays);
       } finally {
         page.cleanup();
@@ -244,16 +250,20 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
       cells.delete(id);
       selected.delete(id);
     }
-    order = pages.map(entry => {
+    const restart: Cell[] = [];
+    order = pages.map((entry, position) => {
+      const place = entry.marks ? `${position}/${pages.length}` : '';
       const cell = cells.get(entry.id);
-      if (!cell) return create(entry);
-      const changed = cell.entry.rotation !== entry.rotation || cell.entry.overlays !== entry.overlays;
+      if (!cell) return Object.assign(create(entry), { place });
+      const changed = cell.entry.rotation !== entry.rotation || cell.entry.overlays !== entry.overlays || cell.entry.marks !== entry.marks || cell.place !== place;
+      cell.place = place;
       const visible = cell.visit !== undefined;
       if (changed) release(cell);
       cell.entry = entry;
-      if (changed && visible) start(cell);
+      if (changed && visible) restart.push(cell);
       return cell;
     });
+    for (const cell of restart) start(cell); // Now that every page has its new place.
     // Only move what is out of place: moving a button drops its focus and starts its drawing again.
     let next = grid.firstElementChild;
     for (const [index, cell] of order.entries()) {

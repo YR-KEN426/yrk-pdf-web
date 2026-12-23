@@ -164,7 +164,7 @@ test('puts symbols and pictures on pages, moves them, and saves them in the righ
   await cells(page).nth(1).click();
   await tool(page, th.placeContent).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'ใส่รูปหรือสัญลักษณ์บนหน้า 1' })).toBeFocused();
+  await expect(dialog.getByRole('heading', { name: th.placeTitle.replace('{n}', '1') })).toBeFocused();
   await expect(dialog.locator('#place-others')).toBeVisible();
   await expect(dialog.locator('#place-remove')).toBeDisabled();
   await dialog.locator('label.swatch').nth(2).click();
@@ -274,7 +274,7 @@ test('new screens fit a phone in both languages', async ({ page }) => {
   await expect(cells(page)).toHaveCount(3);
   for (const [language, text] of [['TH', th], ['EN', en]] as const) {
     await page.getByRole('button', { name: language, exact: true }).click();
-    for (const name of [text.makeSheets, text.exportImages, text.placeContent]) {
+    for (const name of [text.makeSheets, text.exportImages, text.placeContent, text.addText, text.watermark, text.edgesShort]) {
       await tool(page, name).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();

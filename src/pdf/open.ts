@@ -47,7 +47,7 @@ export function problemKind(error: unknown): ProblemKind {
   if (name === 'InvalidPDFException') return 'corrupt';
   if (name === 'NotReadableError' || name === 'NotFoundError') return 'unreadable';
   if (name === 'RangeError' || /out of memory|allocation failed/i.test(message)) return 'memory';
-  if (/dynamically imported module|importing a module script|worker failed/i.test(message)) return 'connection';
+  if (/dynamically imported module|importing a module script|worker failed|fetching of the wasm failed/i.test(message)) return 'connection';
   return 'unknown';
 }
 

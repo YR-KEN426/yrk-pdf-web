@@ -22,6 +22,17 @@ export function parseRanges(text: string, pageCount: number): number[][] | Range
   return ranges;
 }
 
+/** Zero-based pages as text that `parseRanges` reads: "1-3, 5". */
+export function formatRanges(pages: number[]): string {
+  const parts: [number, number][] = [];
+  for (const page of pages) {
+    const open = parts.at(-1);
+    if (open && page === open[1] + 1) open[1] = page;
+    else parts.push([page, page]);
+  }
+  return parts.map(([first, last]) => first === last ? String(first + 1) : `${first + 1}-${last + 1}`).join(', ');
+}
+
 export function everyPages(pageCount: number, size: number): number[][] {
   return Array.from({ length: Math.ceil(pageCount / size) }, (_, part) =>
     Array.from({ length: Math.min(size, pageCount - part * size) }, (_, index) => part * size + index));

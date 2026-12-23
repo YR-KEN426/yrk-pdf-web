@@ -1,8 +1,10 @@
 import type { TranslationKey } from '../i18n';
 import type { PagePlan } from '../pdf/assemble';
 import { problemKind, type OpenedPdf } from '../pdf/open';
+import type { Overlay } from '../pdf/overlays';
 import type { EditablePdf } from '../pdf/save';
 import type { SheetOptions } from '../pdf/sheet-layout';
+import { allOverlays } from './all-overlays';
 import type { Ask } from './ask';
 import { breathe, download } from './download';
 import type { Pages } from './page-list';
@@ -75,7 +77,9 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       const build = async (positions: number[]): Promise<Uint8Array<ArrayBuffer>> => {
         // Building changes the documents, so every new file starts from fresh ones.
         const wanted = positions.map(position => plan[position]!);
-        const overlays = positions.map(position => pages[position]!.overlays);
+        const overlays: (readonly Overlay[])[] = [];
+        for (const position of positions) overlays.push(await Promise.race([allOverlays(pages[position]!, position, pages.length), aborted]) ?? []);
+        if (signal.aborted) return new Uint8Array();
         const used = new Set(wanted.map(page => page.source));
         const documents = [];
         for (const source of sources.keys()) documents.push(used.has(source) ? (ready[source] ?? await load(source)).document : undefined!);

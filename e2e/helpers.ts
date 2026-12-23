@@ -6,8 +6,11 @@ import th from '../src/i18n/th.json' with { type: 'json' };
 
 export interface TestFile { name: string; mimeType: string; buffer: Buffer }
 
-/** Opens the page before each test, and fails a test when the page logs an error, breaks the CSP or calls another site. */
-export function watchPage(): void {
+/**
+ * Opens the page before each test, and fails a test when the page logs an error, breaks the CSP or calls another site.
+ * Gives the list of problems, for a test that causes one itself.
+ */
+export function watchPage(): string[] {
   const problems: string[] = [];
   test.beforeEach(async ({ page, baseURL }) => {
     problems.length = 0;
@@ -22,6 +25,7 @@ export function watchPage(): void {
     await page.goto('/');
   });
   test.afterEach(() => { expect(problems).toEqual([]); });
+  return problems;
 }
 
 export async function pdf(tag: string, count: number): Promise<TestFile> {
