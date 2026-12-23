@@ -2,7 +2,9 @@ import type { TranslationKey } from '../i18n';
 import type { PagePlan } from '../pdf/assemble';
 import { problemKind, type OpenedPdf } from '../pdf/open';
 import type { EditablePdf } from '../pdf/save';
+import type { SheetOptions } from '../pdf/sheet-layout';
 import type { Ask } from './ask';
+import { breathe, download } from './download';
 import type { Pages } from './page-list';
 import { problems } from './problems';
 
@@ -10,19 +12,12 @@ export interface SaveOptions {
   signal: AbortSignal;
   /** Positions in the page list for each new file. Without it there is one file with every page. */
   parts?: number[][];
+  /** Puts several pages on each sheet of the new file. */
+  sheets?: SheetOptions;
   onProgress?(done: number, total: number): void;
 }
 
 export type Save = (pages: Pages, options: SaveOptions) => Promise<boolean>;
-
-function download(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000); // Some browsers read it after the click returns.
-}
 
 const pdfBlob = (bytes: Uint8Array<ArrayBuffer>): Blob => new Blob([bytes], { type: 'application/pdf' });
 
@@ -35,7 +30,7 @@ function pageSuffix(positions: number[]): string {
 
 /** The one way every tool writes a PDF, so each of them gives the same warnings. Resolves to true once the download starts. */
 export function createSave(ask: Ask, translate: (key: TranslationKey) => string): Save {
-  return async (pages, { signal, parts, onProgress }) => {
+  return async (pages, { signal, parts, sheets, onProgress }) => {
     try {
       const [{ loadEditable, outputName, writePdf }, { assemble, pageCount }] = await Promise.all([import('../pdf/save'), import('../pdf/assemble')]);
       if (signal.aborted) return false;
@@ -70,39 +65,50 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       if (sources.some(pdf => pdf.encrypted)) details.push('saveNoPassword');
       if (first.some(file => file.signed)) details.push('saveSignature');
       // The first file of the result keeps its attachments. They belong to the whole document, not to a page.
-      if ((parts || pages.length < total) && first[plan[0]!.source]!.attachments) details.push('saveAttachments');
+      if ((parts || sheets || pages.length < total) && first[plan[0]!.source]!.attachments) details.push('saveAttachments');
       if (first.some((file, source) => file.attachments && source !== plan[0]!.source)) details.push('saveAttachmentsLost');
       if (details.length && !await ask({ title: 'saveWarning', details, confirm: 'saveAnyway' }, signal)) return false;
 
       let complete = true;
+      let drawn = true;
       let ready: (EditablePdf | undefined)[] = first;
-      const build = async (wanted: PagePlan[]): Promise<Uint8Array<ArrayBuffer>> => {
+      const build = async (positions: number[]): Promise<Uint8Array<ArrayBuffer>> => {
         // Building changes the documents, so every new file starts from fresh ones.
+        const wanted = positions.map(position => plan[position]!);
+        const overlays = positions.map(position => pages[position]!.overlays);
         const used = new Set(wanted.map(page => page.source));
         const documents = [];
         for (const source of sources.keys()) documents.push(used.has(source) ? (ready[source] ?? await load(source)).document : undefined!);
         ready = [];
-        const unchanged = sources.length === 1 && wanted.length === total && wanted.every((page, index) => page.index === index && !page.rotation);
+        const unchanged = sources.length === 1 && wanted.length === total && !sheets
+          && wanted.every((page, index) => page.index === index && !page.rotation && !overlays[index]!.length);
         const result = unchanged ? { document: documents[0]!, complete: true } : assemble(documents, wanted);
         const { document } = result;
         complete &&= result.complete;
         if (pageCount(document) !== wanted.length) throw new Error('Unexpected page count');
+        if (overlays.some(list => list.length)) await (await import('../pdf/overlay-writer')).addOverlays(document, overlays);
+        if (sheets) drawn = (await import('../pdf/sheets')).makeSheets(document, sheets).complete;
         return writePdf(document);
       };
 
       /** Nobody should hand on a page they took out without knowing. */
-      const accepted = async (): Promise<boolean> => !signal.aborted
-        && (complete || await ask({ title: 'saveWarning', details: ['saveIncomplete'], confirm: 'saveAnyway' }, signal));
+      const accepted = async (): Promise<boolean> => {
+        const found: TranslationKey[] = [];
+        if (!complete) found.push('saveIncomplete');
+        if (!drawn) found.push('sheetsIncomplete');
+        return !signal.aborted && (!found.length || await ask({ title: 'saveWarning', details: found, confirm: 'saveAnyway' }, signal));
+      };
 
       const name = sources[0]!.file.name;
       if (!parts) {
-        const bytes = await build(plan);
+        const bytes = await build(pages.map((_, position) => position));
         if (!await accepted()) return false;
-        download(pdfBlob(bytes), outputName(name, translate(sources.length > 1 ? 'mergedSuffix' : 'savedSuffix')));
+        download(pdfBlob(bytes), outputName(name, sheets ? translate(sheets.layout === 'booklet' ? 'bookletSuffix' : 'sheetsSuffix')
+          : sources.length > 1 ? translate('mergedSuffix') : sources[0]!.made ? '' : translate('savedSuffix')));
         return true;
       }
       if (parts.length === 1) {
-        const bytes = await build(parts[0]!.map(position => plan[position]!));
+        const bytes = await build(parts[0]!);
         if (!await accepted()) return false;
         download(pdfBlob(bytes), outputName(name, pageSuffix(parts[0]!)));
         return true;
@@ -111,8 +117,9 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       const zip = new ZipWriter();
       for (const [index, positions] of parts.entries()) {
         onProgress?.(index + 1, parts.length);
-        await new Promise(resolve => { setTimeout(resolve); }); // Lets the page show it, and react to a click.
-        const bytes = await build(positions.map(position => plan[position]!));
+        await breathe();
+        if (signal.aborted) return false;
+        const bytes = await build(positions);
         if (signal.aborted) return false;
         zip.add({ name: outputName(name, pageSuffix(positions)), bytes });
       }

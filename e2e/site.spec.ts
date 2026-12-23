@@ -171,19 +171,18 @@ test('fits 320px and 375px screens in both languages', async ({ page }) => {
   }
 });
 
-test('home has seven tools, and the three that work open a file chooser', async ({ page }) => {
+test('home has seven tools, and each opens a file chooser', async ({ page }) => {
   await page.goto('/');
   const tiles = page.locator('#tools li');
   await expect(tiles).toHaveCount(7);
   await expect(tiles.getByRole('heading', { level: 3 })).toHaveCount(7);
-  await expect(tiles.getByText(th.soon, { exact: true })).toHaveCount(4);
-  await expect(tiles.locator('a, button, [tabindex]')).toHaveText([th.merge, th.split, th.organize]);
-  for (const name of [th.chooseFiles, th.merge, th.split, th.organize]) {
+  await expect(tiles.locator('a, button, [tabindex]')).toHaveText([th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols]);
+  for (const name of [th.chooseFiles, th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols]) {
     const chooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name, exact: true }).click();
     const chooser = await chooserPromise;
     expect(chooser.isMultiple()).toBe(true);
-    expect(await chooser.element().getAttribute('accept')).toBe('.pdf,application/pdf');
+    expect(await chooser.element().getAttribute('accept')).toBe(name === th.imagesToPdf ? 'image/*' : '.pdf,application/pdf,image/*');
   }
 });
 
@@ -194,7 +193,7 @@ test('production includes asset licenses and CSP-safe markup', async ({ page, re
   await page.goto('/licenses.html');
   const content = await page.locator('main').innerText();
   expect(content).not.toMatch(/GENERAL PUBLIC LICENSE|LIBERATION/i);
-  for (const notice of ['IBM Plex Sans Thai', 'OFL-1.1', 'SIL OPEN FONT LICENSE Version 1.1', 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x)', 'ISC License', 'The MIT License (MIT)', 'Cole Bemis', 'pdfjs-dist 6.5.438', '@cantoo/pdf-lib 2.11.1', 'PDFium Authors', 'Adobe Systems Incorporated', 'qcms']) {
+  for (const notice of ['IBM Plex Sans Thai', 'OFL-1.1', 'SIL OPEN FONT LICENSE Version 1.1', 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x, image-plus, layout-grid, image-down, minus)', 'ISC License', 'The MIT License (MIT)', 'Cole Bemis', 'pdfjs-dist 6.5.438', '@cantoo/pdf-lib 2.11.1', 'PDFium Authors', 'Adobe Systems Incorporated', 'qcms']) {
     expect(content).toContain(notice);
   }
 });

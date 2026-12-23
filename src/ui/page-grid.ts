@@ -1,6 +1,7 @@
 import type { RenderTask } from 'pdfjs-dist';
 import Sortable from 'sortablejs';
 import type { TranslationKey } from '../i18n';
+import { drawOverlays } from '../pdf/overlays';
 import { RenderQueue } from '../pdf/render-queue';
 import type { PageEntry, Pages } from './page-list';
 
@@ -85,7 +86,7 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
   async function draw(cell: Cell, visit: NonNullable<Cell['visit']>): Promise<void> {
     const left = (): boolean => cell.visit !== visit;
     if (left()) return;
-    const { source, index, rotation } = cell.entry;
+    const { source, index, rotation, overlays } = cell.entry;
     try {
       const page = await Promise.race([source.document.getPage(index + 1), source.workerFailed]);
       if (left()) return;
@@ -102,6 +103,7 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
       visit.task = page.render({ canvas, viewport });
       try {
         await Promise.race([visit.task.promise, source.workerFailed]);
+        if (!left()) drawOverlays(canvas.getContext('2d')!, viewport.transform, overlays);
       } finally {
         page.cleanup();
         if (left()) canvas.width = canvas.height = 0;
@@ -245,11 +247,11 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
     order = pages.map(entry => {
       const cell = cells.get(entry.id);
       if (!cell) return create(entry);
-      const turned = cell.entry.rotation !== entry.rotation;
+      const changed = cell.entry.rotation !== entry.rotation || cell.entry.overlays !== entry.overlays;
       const visible = cell.visit !== undefined;
-      if (turned) release(cell);
+      if (changed) release(cell);
       cell.entry = entry;
-      if (turned && visible) start(cell);
+      if (changed && visible) start(cell);
       return cell;
     });
     // Only move what is out of place: moving a button drops its focus and starts its drawing again.

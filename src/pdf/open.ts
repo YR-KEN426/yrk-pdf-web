@@ -22,6 +22,8 @@ export interface OpenedPdf {
   readonly encrypted: boolean;
   /** Resolves when an image is too large to draw. It is missing from the pages on screen, but not from a saved copy. */
   readonly oversizedImage: Promise<void>;
+  /** Made here from pictures, so the user has no such file yet. */
+  readonly made?: boolean;
   readonly document: PDFDocumentProxy;
   /** Rejects if the PDF worker stops while the file is open. Work waiting for it would never finish. */
   readonly workerFailed: Promise<never>;

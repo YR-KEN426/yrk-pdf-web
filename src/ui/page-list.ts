@@ -1,4 +1,5 @@
 import type { OpenedPdf } from '../pdf/open';
+import type { Overlay } from '../pdf/overlays';
 
 export interface PageEntry {
   readonly id: number;
@@ -7,6 +8,8 @@ export interface PageEntry {
   readonly index: number;
   /** Clockwise turn added by the user: 0, 90, 180 or 270. */
   readonly rotation: number;
+  /** Pictures and symbols put on top of the page. */
+  readonly overlays: readonly Overlay[];
 }
 
 export type Pages = readonly PageEntry[];
@@ -14,7 +17,7 @@ export type Pages = readonly PageEntry[];
 let nextId = 0;
 
 export function pagesOf(source: OpenedPdf): PageEntry[] {
-  return Array.from({ length: source.document.numPages }, (_, index) => ({ id: nextId++, source, index, rotation: 0 }));
+  return Array.from({ length: source.document.numPages }, (_, index) => ({ id: nextId++, source, index, rotation: 0, overlays: [] }));
 }
 
 export function rotate(pages: Pages, selected: ReadonlySet<number>, angle: number): Pages {

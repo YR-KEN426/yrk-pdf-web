@@ -16,7 +16,7 @@ type Used = Map<string, Set<PDFName>>;
 const regular = /[^\0\t\n\f\r ()<>[\]{}/%]+/y;
 
 /** Collects the resources a content stream uses. Returns false when the text is damaged, so some may be missing. */
-function scan(text: string, use: (kind: string, name: PDFName) => void): boolean {
+function scan(text: string, use: (kind: string, name: PDFName) => void, seen?: (operator: string) => void): boolean {
   let names: PDFName[] = [];
   let at = 0;
   const word = (): string => {
@@ -38,6 +38,12 @@ function scan(text: string, use: (kind: string, name: PDFName) => void): boolean
         else if (text[at] === ')') depth--;
         at++;
       } while (depth);
+    } else if (char === '<' && text[at + 1] === '<') {
+      at += 2;
+    } else if (char === '<') {
+      // Text written as digits and the letters A to F.
+      at = text.indexOf('>', at) + 1;
+      if (!at) return false;
     } else if (char === '/') {
       at++;
       names.push(PDFName.of(word()));
@@ -60,12 +66,32 @@ function scan(text: string, use: (kind: string, name: PDFName) => void): boolean
       } else if (!operators.has(operator)) {
         return false;
       }
+      seen?.(operator);
       const kind = kindOf[operator];
       if (kind) for (const name of names) use(kind, name);
       if (operator !== 'true' && operator !== 'false' && operator !== 'null') names = [];
     }
   }
   return true;
+}
+
+const textOf = (stream: PDFRawStream): string => new TextDecoder('latin1').decode(decodePDFRawStream(stream).decode());
+
+/**
+ * How often to save the state before the content of a page, and to restore it after, so that nothing it does reaches what
+ * comes next. Damaged pages restore more or less often than they save.
+ */
+export function stateGuards(document: PDFDocument, contents: PDFObject[]): { before: number; after: number } {
+  let depth = 0;
+  let lowest = 0;
+  try {
+    const text = contents.map(item => document.context.lookup(item)).filter(stream => stream instanceof PDFRawStream).map(textOf).join('\n');
+    scan(text, () => {}, operator => {
+      if (operator === 'q') depth++;
+      else if (operator === 'Q') lowest = Math.min(lowest, --depth);
+    });
+  } catch { /* Unreadable content draws nothing. */ }
+  return { before: 1 - lowest, after: 1 - lowest + depth };
 }
 
 /** What the streams use, or undefined when they cannot be read. `sure` is false when more may be listed than is used. */
@@ -94,7 +120,7 @@ function usedNames(document: PDFDocument, streams: PDFObject[], resources: PDFDi
       if (!stream) continue;
       if (!(stream instanceof PDFRawStream)) return false;
       try {
-        text += `${new TextDecoder('latin1').decode(decodePDFRawStream(stream).decode())}\n`;
+        text += `${textOf(stream)}\n`;
       } catch {
         return false;
       }

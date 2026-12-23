@@ -3,11 +3,15 @@ import type { OpenedPdf } from '../pdf/open';
 import { createAsk } from './ask';
 import { createPageGrid, type PageGrid } from './page-grid';
 import { History, insert, move, pagesOf, rotate, type Pages } from './page-list';
-import { createSave } from './save-flow';
+import { exportImages } from './export-images';
+import { askImages } from './images-dialog';
+import { placeOnPage } from './place-dialog';
+import { createSave, type SaveOptions } from './save-flow';
+import { askSheets } from './sheets-dialog';
 import { askSplit } from './split-dialog';
 import { Unsaved } from './unsaved';
 
-export type Tool = 'merge' | 'split' | 'organize';
+export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place';
 
 export interface Workspace {
   /** Shows the files as one list of pages. Asks first when that would drop work, and closes the new files if the user keeps the old ones. */
@@ -122,7 +126,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     if (pdfs.length) {
       watchImages(pdfs);
       // One file as it is needs no download. Several files are joined, and that is new work.
-      history = new History(pdfs.flatMap(pagesOf), pdfs.length === 1);
+      history = new History(pdfs.flatMap(pagesOf), pdfs.length === 1 && !pdfs[0]!.made);
       grid = createPageGrid({
         translate,
         onSelect: updateTools,
@@ -143,29 +147,68 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     return !unsaved.changed || ask({ title: 'discardTitle', details: ['discardDetail'], confirm: 'discard' });
   }
 
-  async function write(parts?: number[][]): Promise<void> {
+  /** Makes and downloads files. Everything else on the page keeps working meanwhile. */
+  async function run(work: (pages: Pages, options: Required<Pick<SaveOptions, 'signal' | 'onProgress'>>) => Promise<boolean>, covers: (pages: Pages) => boolean): Promise<void> {
     if (!history || saving) return;
     const { current: pages } = history;
     const saved = history;
     const controller = saving = new AbortController();
     saveButton.setAttribute('aria-disabled', 'true');
     setStatus('saving');
-    const done = await save(pages, { signal: controller.signal, parts, onProgress: (part, total) => setStatus('saving', ` ${part}/${total}`) });
+    const done = await work(pages, { signal: controller.signal, onProgress: (part, total) => { if (saving === controller) setStatus('saving', ` ${part}/${total}`); } });
     if (saving !== controller) return; // The file was closed or replaced meanwhile.
     saving = undefined;
     saveButton.removeAttribute('aria-disabled');
-    // Parts can leave pages out. Then the work is not all in the user's hands yet.
-    if (done && (!parts || new Set(parts.flat()).size === pages.length)) saved.markSaved(pages);
+    if (done && covers(pages)) saved.markSaved(pages);
     unsaved.changed = saved.changed;
     closeUnused();
     setStatus(done ? 'saved' : undefined);
   }
 
+  // Parts can leave pages out, and sheets or pictures are no copy of the file. Then the work is not all in the user's hands yet.
+  const write = (options: Pick<SaveOptions, 'parts' | 'sheets'> = {}): Promise<void> => run(
+    (pages, own) => save(pages, { ...own, ...options }),
+    pages => !options.sheets && (!options.parts || new Set(options.parts.flat()).size === pages.length),
+  );
+
   async function split(): Promise<void> {
     if (!history || saving) return;
     const pages = history.current;
     const parts = await askSplit(pages.length, translate);
-    if (parts && history?.current === pages) await write(parts);
+    if (parts && history?.current === pages) await write({ parts });
+  }
+
+  async function sheets(): Promise<void> {
+    if (!history || saving) return;
+    const pages = history.current;
+    const options = await askSheets(pages.length, translate);
+    if (options && history?.current === pages) await write({ sheets: options });
+  }
+
+  async function images(): Promise<void> {
+    if (!history || !grid || saving) return;
+    const pages = history.current;
+    const { selected } = grid;
+    const options = await askImages(selected.size, pages.length, translate);
+    if (!options || history?.current !== pages) return;
+    const positions = pages.flatMap((page, position) => !options.selected || selected.has(page.id) ? [position] : []);
+    await run((_, own) => exportImages(pages, { ...own, ...options, positions }, ask, translate), () => false);
+  }
+
+  async function place(): Promise<void> {
+    if (!history || !grid || grid.dragging) return;
+    const pages = history.current;
+    const { selected } = grid;
+    const chosen = selected.size ? pages.filter(page => selected.has(page.id)) : pages.slice(0, 1);
+    const [first, ...others] = chosen;
+    try {
+      const changed = await placeOnPage(first!, pages.indexOf(first!) + 1, others, translate);
+      if (!changed || history?.current !== pages) return;
+      const same = [...changed].every(([id, overlays]) => !overlays.length && !pages.find(page => page.id === id)!.overlays.length);
+      if (!same) change(pages.map(page => changed.has(page.id) ? { ...page, overlays: changed.get(page.id)! } : page));
+    } catch {
+      if (history?.current === pages) await ask({ title: 'pageFailed', details: ['saveFailedDetail'] });
+    }
   }
 
   for (const button of tools) {
@@ -201,6 +244,9 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   });
   saveButton.addEventListener('click', () => void write());
   find('#split-file').addEventListener('click', () => void split());
+  find('#make-sheets').addEventListener('click', () => void sheets());
+  find('#export-images').addEventListener('click', () => void images());
+  find('#place-content').addEventListener('click', () => void place());
 
   find('#close-file').addEventListener('click', async () => {
     if (!await mayDrop()) return;
@@ -216,7 +262,8 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
       }
       show(pdfs);
       name.focus();
-      if (tool === 'split') await split();
+      const start = { split, sheets, export: images, place }[tool as string];
+      await start?.();
     },
     add(pdfs) {
       if (!history || !grid) return;

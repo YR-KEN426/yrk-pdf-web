@@ -1,11 +1,21 @@
 import type { TranslationKey } from '../i18n';
 import { OpenProblem, maxFileBytes, openPdf, type OpenedPdf } from '../pdf/open';
+import type { PicturePaper } from '../pdf/paper';
+import { pictureFormat, readPicture, type Picture } from '../pdf/pictures';
 import { orderFiles } from './order-files';
 import { problems } from './problems';
 import type { Tool, Workspace } from './workspace';
 
 /** What the chosen files are for: a tool, or more pages for the work that is open. */
 type Purpose = Tool | 'add' | undefined;
+
+/** A chosen file that can be read: a PDF or a picture. */
+interface Opened {
+  name: string;
+  pages?: number;
+  pdf?: OpenedPdf;
+  picture?: Picture;
+}
 
 function find<T extends Element>(selector: string): T {
   return document.querySelector<T>(selector)!;
@@ -76,37 +86,59 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
   }
 
   /** A file being opened, or a warning waiting for an answer, comes first. */
-  const busy = (): boolean => opening !== undefined || ['#ask-dialog', '#order-dialog', '#split-dialog'].some(id => find<HTMLDialogElement>(id).open);
+  const busy = (): boolean => opening !== undefined || ['#ask-dialog', '#order-dialog', '#split-dialog', '#sheets-dialog', '#images-dialog', '#place-dialog'].some(id => find<HTMLDialogElement>(id).open);
 
   async function open(files: File[], purpose: Purpose): Promise<void> {
     if (busy() || !files.length) return;
     const controller = opening = new AbortController();
-    let pdfs: OpenedPdf[] = [];
+    const { signal } = controller;
+    /** Open files that are not in the workspace yet. */
+    const pdfs = new Set<OpenedPdf>();
     let current: File | undefined;
+    const read = async (file: File, made = false): Promise<OpenedPdf | undefined> => {
+      const pdf = await openPdf(file, { askPassword, signal });
+      if (!pdf) return undefined;
+      const opened = made ? { ...pdf, made } : pdf;
+      pdfs.add(opened);
+      return signal.aborted ? undefined : opened;
+    };
     try {
       show('loading');
       const size = files.reduce((sum, file) => sum + file.size, purpose === 'add' ? workspace.size : 0);
       if (size > maxFileBytes) throw new OpenProblem('tooLarge');
+      let items: Opened[] = [];
       for (const file of files) {
         current = file;
         passwordFile.textContent = file.name;
-        const pdf = await openPdf(file, { askPassword, signal: controller.signal });
-        if (pdf) pdfs.push(pdf);
-        if (!pdf || controller.signal.aborted) return;
+        const start = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+        if (signal.aborted) return;
+        if (pictureFormat(start)) {
+          items.push({ name: file.name, picture: await readPicture(file) });
+          if (signal.aborted) return;
+        } else {
+          const pdf = await read(file);
+          if (!pdf) return;
+          items.push({ name: file.name, pages: pdf.document.numPages, pdf });
+        }
         show('loading');
       }
-      dialog.close();
-      if (pdfs.length > 1) {
-        const all = pdfs;
-        const ordered = await orderFiles(all, translate);
-        pdfs = all.filter(pdf => !ordered?.includes(pdf)); // What is left over is closed below.
-        if (!ordered) return;
-        await use(ordered, purpose);
-        return;
+      if (items.length > 1 || items.some(item => item.picture)) {
+        dialog.close();
+        const answer = await orderFiles(items, translate);
+        if (!answer) return;
+        items = answer.files;
+        if (items.some(item => item.picture)) {
+          current = undefined;
+          show('loading');
+          items = await joinPictures(items, answer.paper, read);
+          if (signal.aborted) return;
+        }
       }
-      const opened = pdfs;
-      pdfs = [];
-      await use(opened, purpose);
+      if (dialog.open) dialog.close();
+      const ordered = items.map(item => item.pdf!);
+      for (const pdf of ordered) pdfs.delete(pdf); // What is left over is closed below.
+      if (purpose === 'add') workspace.add(ordered);
+      else await workspace.open(ordered, purpose);
     } catch (error) {
       if (controller.signal.aborted) return;
       const [titleKey, detailKey] = problems[error instanceof OpenProblem ? error.kind : 'unknown'];
@@ -121,9 +153,24 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
     }
   }
 
-  async function use(pdfs: OpenedPdf[], purpose: Purpose): Promise<void> {
-    if (purpose === 'add') workspace.add(pdfs);
-    else await workspace.open(pdfs, purpose);
+  /** Makes one PDF of all pictures that follow each other. A file for each of them would need a worker for each. */
+  async function joinPictures(items: Opened[], paper: PicturePaper, read: (file: File, made: boolean) => Promise<OpenedPdf | undefined>): Promise<Opened[]> {
+    const { picturesToPdf } = await import('../pdf/picture-pages');
+    const joined: Opened[] = [];
+    for (let index = 0; index < items.length; index++) {
+      const { name, picture } = items[index]!;
+      if (!picture) {
+        joined.push(items[index]!);
+        continue;
+      }
+      const pictures = [picture];
+      while (items[index + 1]?.picture) pictures.push(items[++index]!.picture!);
+      const file = new File([await picturesToPdf(pictures, paper)], `${name.replace(/\.[^.]*$/, '')}.pdf`, { type: 'application/pdf' });
+      const pdf = await read(file, true);
+      if (!pdf) return [];
+      joined.push({ name, pdf });
+    }
+    return joined;
   }
 
   for (const button of document.querySelectorAll<HTMLElement>('[data-choose-file]')) {
@@ -131,6 +178,7 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
       // "Choose another" after a problem goes on with what the user was doing.
       if (!dialog.contains(button)) purpose = button.dataset.chooseFile as Purpose || undefined;
       if (dialog.open) dialog.close();
+      input.accept = purpose === 'images' ? 'image/*' : '.pdf,application/pdf,image/*';
       input.click();
     });
   }
