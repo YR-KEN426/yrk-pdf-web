@@ -296,3 +296,14 @@ test('privacy pages fit a small phone and follow the theme', async ({ page }) =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
+
+test('compares with the Windows program in both languages', async ({ page }) => {
+  await page.goto('/');
+  for (const [language, text] of [['TH', th], ['EN', en]] as const) {
+    await page.getByRole('button', { name: language, exact: true }).click();
+    const table = page.getByRole('table', { name: text.compareHeading });
+    await expect(table.getByRole('columnheader')).toHaveText([text.compareWork, text.compareWeb, text.windows]);
+    await expect(table.getByRole('row', { name: text.compareTools }).getByRole('cell')).toHaveText([text.compareYes, text.compareYes]);
+    await expect(table.getByRole('row', { name: text.compareSign }).getByRole('cell')).toHaveText([text.compareNo, text.compareYes]);
+  }
+});

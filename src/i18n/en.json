@@ -285,5 +285,19 @@
   "stampEveryPage": "Stamp the same spot on every page",
   "stampEveryPageNote": "Stamps set to every page go on all {n} pages.",
   "stampCertifiedNote": "This stamp is a picture and text on the page. Whoever receives the copy decides whether to accept it.",
-  "stampSample": "TRUE COPY"
+  "stampSample": "TRUE COPY",
+  "compareHeading": "How the web version and the Windows program differ",
+  "compareWork": "Task",
+  "compareWeb": "Web version",
+  "compareYes": "Yes",
+  "compareNo": "No",
+  "compareStart": "Before you start",
+  "compareStartWeb": "Nothing to install",
+  "compareStartWindows": "Installer or portable version, Windows 10/11",
+  "compareTools": "The 13 tools on this page",
+  "compareKeep": "Keep signatures for next time",
+  "compareForms": "Fill in forms, edit existing text",
+  "compareSecure": "Set passwords, permanently remove private data, compress",
+  "compareConvert": "Convert to Word and Excel, read scanned text (OCR)",
+  "compareSign": "Digital signatures, issue e-Tax, open DWG files"
 }

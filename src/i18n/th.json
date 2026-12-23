@@ -285,5 +285,19 @@
   "stampEveryPage": "ประทับที่จุดเดียวกันทุกหน้า",
   "stampEveryPageNote": "ตราที่เลือกทุกหน้าจะอยู่ครบทั้ง {n} หน้า",
   "stampCertifiedNote": "ตรานี้เป็นภาพและข้อความบนหน้า ผู้รับเอกสารเป็นผู้ตัดสินว่ารับสำเนานี้หรือไม่",
-  "stampSample": "สำเนาถูกต้อง"
+  "stampSample": "สำเนาถูกต้อง",
+  "compareHeading": "รุ่นเว็บกับโปรแกรม Windows ต่างกันอย่างไร",
+  "compareWork": "งาน",
+  "compareWeb": "รุ่นเว็บ",
+  "compareYes": "มี",
+  "compareNo": "ไม่มี",
+  "compareStart": "ก่อนใช้งาน",
+  "compareStartWeb": "ไม่ต้องติดตั้ง",
+  "compareStartWindows": "ติดตั้งหรือใช้แบบพกพา บน Windows 10/11",
+  "compareTools": "เครื่องมือ 13 อย่างในหน้านี้",
+  "compareKeep": "เก็บลายเซ็นไว้ใช้ครั้งหน้า",
+  "compareForms": "กรอกฟอร์ม แก้ข้อความเดิม",
+  "compareSecure": "ใส่รหัสผ่าน ลบข้อมูลลับถาวร บีบอัด",
+  "compareConvert": "แปลงเป็น Word และ Excel, อ่านตัวหนังสือจากสแกน (OCR)",
+  "compareSign": "ลายเซ็นดิจิทัล ออก e-Tax เปิดไฟล์ DWG"
 }

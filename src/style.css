@@ -137,6 +137,13 @@ section.windows-band { border-top: 1px solid var(--windows-border); }
 .windows p { margin: 0; color: #c3c9d2; }
 .download { display: inline-flex; justify-content: center; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 14px; background: #fff; color: #0e1116; font-weight: 600; text-decoration: none; }
 .download:hover { color: #b02020; }
+.compare { width: 100%; margin-top: 12px; border-collapse: collapse; line-height: 1.45; }
+.compare caption { padding-bottom: 8px; font-size: 19px; font-weight: 600; text-align: left; }
+.compare th, .compare td { padding: 10px 16px 10px 0; border-top: 1px solid #313740; text-align: left; vertical-align: top; }
+.compare thead th { border-top: 0; color: #c3c9d2; font-size: 15px; }
+.compare tbody th { width: 50%; font-weight: 500; }
+.compare td { width: 25%; }
+.compare .no { color: #a9b0bb; }
 .footer { padding-block: 18px 28px; border-top: 1px solid #313740; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-size: 15px; color: #c3c9d2; }
 .footer span { margin-right: auto; }
 .footer a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -365,6 +372,9 @@ dialog .field-error { color: var(--hover); font-weight: 600; }
   .windows h2 { font-size: 21px; line-height: 1.4; }
   .windows p { margin-bottom: 16px; }
   .download { display: flex; min-height: 50px; }
+  .compare { margin-top: 28px; font-size: 15px; }
+  .compare th, .compare td { padding-right: 10px; }
+  .compare tr > :last-child { padding-right: 0; }
   .footer { font-size: 14px; }
   #save-file { flex: 1 1 100%; }
   .selection-bar p { flex-basis: 100%; }
