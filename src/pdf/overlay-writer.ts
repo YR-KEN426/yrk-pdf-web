@@ -3,13 +3,14 @@ import type { TextWriter } from '../thai/write';
 import type { TextFont } from '../thai/font';
 import { number, operator } from './matrix';
 import { asDict, asItems, key, toArray } from './objects';
-import { boxed, linePlaces, place, symbols, type Overlay, type Shape, type SymbolContent, type TextContent } from './overlays';
+import { boxed, linePlaces, place, scaled, shapesOf, type DrawnContent, type Overlay, type SymbolContent, type TextContent } from './overlays';
 import { stateGuards } from './resources';
 import { embedPicture, orientations, type Picture } from './pictures';
 
-function symbolOperators({ symbol, color }: SymbolContent): string {
+function shapeOperators(content: SymbolContent | DrawnContent): string {
+  const { color } = content;
   const parts = [`${color.map(number).join(' ')} rg ${color.map(number).join(' ')} RG 1 J 1 j`];
-  for (const { steps, line } of symbols[symbol] as Shape[]) {
+  for (const { steps, line } of shapesOf(content)) {
     if (line) parts.push(`${number(line)} w`);
     for (const [name, ...values] of steps) parts.push(name === 'Z' ? 'h' : `${values.map(number).join(' ')} ${name === 'M' ? 'm' : name === 'L' ? 'l' : 'c'}`);
     parts.push(line ? 'S' : 'f');
@@ -70,7 +71,7 @@ export async function addOverlays(document: PDFDocument, overlays: (readonly Ove
         if (!writer) writers.set(text.font, writer = new (await import('../thai/write')).TextWriter(document, text.font));
         content = textOperators(text, overlay.width / text.width, writer, nameOf('Font', 'YrkFont', writer.ref).decodeText());
       } else {
-        content = `${operator(boxed(overlay.width, overlay.height))}\n${symbolOperators(overlay.content)}`;
+        content = `${operator(scaled(overlay.width, overlay.height))}\n${shapeOperators(overlay.content)}`;
       }
       const { opacity = 1 } = overlay;
       if (opacity < 1) {

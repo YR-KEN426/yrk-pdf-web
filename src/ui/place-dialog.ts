@@ -1,10 +1,13 @@
 import type { PageViewport } from 'pdfjs-dist';
 import type { TranslationKey } from '../i18n';
+import { parseAmount } from '../thai/amount-in-words';
 import { OpenProblem, maxFileBytes, problemKind } from '../pdf/open';
 import { drawContent, lineHeight, missingIn, type Overlay, type SymbolContent, type SymbolName, type TextContent } from '../pdf/overlays';
 import { readPicture } from '../pdf/pictures';
+import { askAmount } from './amount-dialog';
 import type { PageEntry } from './page-list';
 import { problems } from './problems';
+import { askSignature, type Signature } from './signature-dialog';
 
 /** Larger pictures are only made smaller for the screen. The file gets the whole picture. */
 const screenPixels = 2000;
@@ -55,15 +58,15 @@ export interface PlaceOptions {
   number: number;
   /** New things go on these pages too. */
   others: PageEntry[];
-  /** Starts with a new text. */
-  text: boolean;
+  /** What to add first. */
+  start?: 'text' | 'signature' | 'amount';
 }
 
 /**
  * Lets the user put text, pictures and symbols on a page, and move, size or remove those already there. New ones also go on the
  * other pages, at the same place. Resolves to the overlays of each page that changed, or undefined when the user cancels.
  */
-export async function placeOnPage(entry: PageEntry, { number, others, text: startWithText }: PlaceOptions, translate: (key: TranslationKey) => string): Promise<Map<number, Overlay[]> | undefined> {
+export async function placeOnPage(entry: PageEntry, { number, others, start }: PlaceOptions, translate: (key: TranslationKey) => string): Promise<Map<number, Overlay[]> | undefined> {
   const dialog = document.querySelector<HTMLDialogElement>('#place-dialog')!;
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector<T>(selector)!;
   const area = find('#place-area');
@@ -193,7 +196,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
     element.tabIndex = 0;
     element.setAttribute('role', 'group');
     element.setAttribute('aria-label', 'picture' in content ? content.picture.name
-      : 'lines' in content ? content.text.trim() || translate('textBox') : translate(symbolKeys[content.symbol]));
+      : 'lines' in content ? content.text.trim() || translate('textBox') : translate('symbol' in content ? symbolKeys[content.symbol] : 'signature'));
     if ('lines' in content) element.classList.add('text', ...content.text.trim() ? [] : ['empty']);
     element.setAttribute('aria-describedby', 'place-help');
     const handle = document.createElement('span');
@@ -255,7 +258,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
 
   /** Puts something new in the part of the page that shows, a little lower each time. */
   function addNew(content: Overlay['content'], width: number, height: number): Item {
-    edited ||= !('lines' in content); // An empty text is nothing yet.
+    edited ||= !('lines' in content) || Boolean(content.text); // An empty text is nothing yet.
     const shown = Math.min(viewport!.height, area.clientHeight);
     const offset = items.filter(item => item.added).length % 8 * 14;
     const item = add(content, { x: viewport!.width / 2 + offset, y: Math.min(viewport!.height, area.scrollTop + shown / 2 + offset), width, height, turned: 0, added: true });
@@ -269,7 +272,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
     [text, fonts] = [module, await module.loadFonts()];
   }
 
-  async function addText(): Promise<void> {
+  async function addText(written = ''): Promise<void> {
     alert.textContent = '';
     reading++;
     confirm.disabled = true;
@@ -277,9 +280,9 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
       await loadText();
       if (signal.aborted) return;
       const size = textSize * scale;
-      const width = viewport!.width * 0.6;
-      const content = text!.layText(fonts!, { text: '', weight: 'regular', align: 'left', color: colorOf() }, width / size);
-      addNew(content, width, lineHeight(content.font) * size);
+      const width = Math.max(viewport!.width * 0.6, Math.min(viewport!.width * 0.9, (text!.naturalWidth(fonts!.regular, written) + 0.1) * size));
+      const content = text!.layText(fonts!, { text: written, weight: 'regular', align: 'left', color: colorOf() }, width / size);
+      addNew(content, width, content.lines.length * lineHeight(content.font) * size);
       textInput.focus();
     } catch (error) {
       if (!signal.aborted) alert.textContent = translate(problems[problemKind(error)][0]);
@@ -289,7 +292,29 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
     }
   }
 
-  async function addPicture(file: File): Promise<void> {
+  async function addAmount(): Promise<void> {
+    const item = current;
+    const typed = item && 'lines' in item.content ? item.content.text : '';
+    const words = await askAmount(typed, translate);
+    if (!words || signal.aborted) return;
+    // The words take the place of the amount they came from. Anything else the user wrote stays.
+    if (item && item === current && (!typed.trim() || parseAmount(typed) !== undefined) && 'lines' in item.content) changeText(item, { text: words });
+    else await addText(words);
+  }
+
+  async function addSignature(): Promise<void> {
+    const signature: Signature | undefined = await askSignature(translate);
+    if (!signature || signal.aborted) return;
+    const ratio = 'shapes' in signature ? signature.height : signature.height / signature.width;
+    const width = Math.min(viewport!.width * 0.35, viewport!.height * 0.35 / ratio);
+    if ('shapes' in signature) {
+      addNew(signature, width, width * ratio);
+      return;
+    }
+    await addPicture(new File([signature.bytes], translate('signature'), { type: 'image/png' }), width);
+  }
+
+  async function addPicture(file: File, wanted?: number): Promise<void> {
     alert.textContent = '';
     reading++;
     confirm.disabled = true;
@@ -301,7 +326,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
       const bitmap = await createImageBitmap(blob, scale < 1
         ? { resizeWidth: Math.max(1, Math.round(picture.width * scale)), resizeHeight: Math.max(1, Math.round(picture.height * scale)), resizeQuality: 'high' } : {});
       if (signal.aborted) return bitmap.close();
-      const fit = Math.min(viewport!.width * 0.4 / picture.width, viewport!.height * 0.4 / picture.height);
+      const fit = wanted ? wanted / picture.width : Math.min(viewport!.width * 0.4 / picture.width, viewport!.height * 0.4 / picture.height);
       addNew({ picture, bitmap }, picture.width * fit, picture.height * fit);
     } catch (error) {
       if (signal.aborted) return;
@@ -399,6 +424,8 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
       }, { signal });
     }
     find('#place-text').addEventListener('click', () => void addText(), { signal });
+    find('#place-signature').addEventListener('click', () => void addSignature(), { signal });
+    find('#place-amount').addEventListener('click', () => void addAmount(), { signal });
     textInput.addEventListener('input', () => { if (current) changeText(current, { text: textInput.value }); }, { signal });
     sizeInput.addEventListener('input', () => {
       const wanted = Number(sizeInput.value);
@@ -418,7 +445,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, text: star
     smaller.addEventListener('click', () => { if (current) resize(current, 1 / 1.1); }, { signal });
     larger.addEventListener('click', () => { if (current) resize(current, 1.1); }, { signal });
     confirm.disabled = false;
-    if (startWithText) void addText();
+    if (start) void { text: addText, signature: addSignature, amount: addAmount }[start]();
     const accepted = await Promise.race([confirmed, cancelled]);
     drawing.cancel();
     for (const part of parts) part.inert = true;

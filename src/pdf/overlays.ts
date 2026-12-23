@@ -45,6 +45,15 @@ export interface SymbolContent {
   readonly color: readonly [number, number, number];
 }
 
+/** Something drawn by hand, such as a signature. Sizes are parts of its width. */
+export interface DrawnContent {
+  readonly shapes: readonly Shape[];
+  readonly color: SymbolContent['color'];
+  readonly height: number;
+}
+
+export const shapesOf = (content: SymbolContent | DrawnContent): readonly Shape[] => 'shapes' in content ? content.shapes : symbols[content.symbol];
+
 /** Text in a box. Its sizes are parts of the font size, so the size of the overlay says how large the letters are. */
 export interface TextContent {
   /** As typed. */
@@ -59,7 +68,7 @@ export interface TextContent {
 
 /** Something put on top of a page. */
 export interface Overlay {
-  readonly content: PictureContent | SymbolContent | TextContent;
+  readonly content: PictureContent | SymbolContent | DrawnContent | TextContent;
   /** The middle, in the page's own points before the page is turned. */
   readonly x: number;
   readonly y: number;
@@ -81,6 +90,9 @@ export const place = ({ x, y, turn, angle = 0 }: Overlay): Matrix => multiply(tu
 
 /** From a square of 1 by 1 to a box around the middle. */
 export const boxed = (width: number, height: number): Matrix => [width, 0, 0, height, -width / 2, -height / 2];
+
+/** The same for shapes, which are as large as the box is wide in both directions. */
+export const scaled = (width: number, height: number): Matrix => [width, 0, 0, width, -width / 2, -height / 2];
 
 /** Characters the font does not have. */
 export const missingIn = ({ lines }: TextContent): string[] => [...new Set(lines.flatMap(line => line.missing))];
@@ -128,7 +140,7 @@ export function drawContent(context: CanvasRenderingContext2D, content: Overlay[
     drawText(context, content, width);
     return;
   }
-  context.transform(...boxed(width, height));
+  context.transform(...('bitmap' in content ? boxed : scaled)(width, height));
   if ('bitmap' in content) {
     context.save();
     context.transform(1, 0, 0, -1, 0, 1);
@@ -139,7 +151,7 @@ export function drawContent(context: CanvasRenderingContext2D, content: Overlay[
   }
   context.fillStyle = context.strokeStyle = cssColor(content.color);
   context.lineCap = context.lineJoin = 'round';
-  for (const { steps, line } of symbols[content.symbol] as Shape[]) {
+  for (const { steps, line } of shapesOf(content)) {
     context.beginPath();
     for (const step of steps) {
       if (step[0] === 'M') context.moveTo(step[1], step[2]);
