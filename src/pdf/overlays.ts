@@ -66,9 +66,33 @@ export interface TextContent {
   readonly lines: readonly ShapedText[];
 }
 
+/** Several things that move together, such as the border and the words of a stamp. */
+export interface GroupContent {
+  readonly parts: readonly {
+    readonly content: PictureContent | SymbolContent | DrawnContent | TextContent;
+    /** The middle, from the middle of the group with y going up. In the same units as the size of the group. */
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  }[];
+  readonly color: SymbolContent['color'];
+  readonly width: number;
+  readonly height: number;
+  /** What it says, for a screen reader. */
+  readonly name: string;
+}
+
+/** The same in another color. Pictures keep theirs. */
+export function recolored<T extends Overlay['content']>(content: T, color: SymbolContent['color']): T {
+  if ('bitmap' in content) return content;
+  if ('parts' in content) return { ...content, color, parts: content.parts.map(part => ({ ...part, content: recolored(part.content, color) })) };
+  return { ...content, color };
+}
+
 /** Something put on top of a page. */
 export interface Overlay {
-  readonly content: PictureContent | SymbolContent | DrawnContent | TextContent;
+  readonly content: PictureContent | SymbolContent | DrawnContent | TextContent | GroupContent;
   /** The middle, in the page's own points before the page is turned. */
   readonly x: number;
   readonly y: number;
@@ -138,6 +162,16 @@ const cssColor = (color: SymbolContent['color']): string => `rgb(${color.map(par
 export function drawContent(context: CanvasRenderingContext2D, content: Overlay['content'], width: number, height: number): void {
   if ('lines' in content) {
     drawText(context, content, width);
+    return;
+  }
+  if ('parts' in content) {
+    const size = width / content.width;
+    for (const part of content.parts) {
+      context.save();
+      context.translate(part.x * size, part.y * size);
+      drawContent(context, part.content, part.width * size, part.height * size);
+      context.restore();
+    }
     return;
   }
   context.transform(...('bitmap' in content ? boxed : scaled)(width, height));

@@ -27,6 +27,9 @@ function textOperators(content: TextContent, size: number, writer: TextWriter, n
   return [`${content.color.map(number).join(' ')} rg`, ...lines].join('\n');
 }
 
+/** Only text in a box or a stamp is part of what the page says. A screen reader passes over the rest. */
+const artifact = (drawing: string): string => `/Artifact BMC ${drawing} EMC`;
+
 /** Puts overlays on the pages of a document. `overlays` has one list for each page, in order. The page tree must be flat. */
 export async function addOverlays(document: PDFDocument, overlays: (readonly Overlay[])[]): Promise<void> {
   const { context } = document;
@@ -57,22 +60,32 @@ export async function addOverlays(document: PDFDocument, overlays: (readonly Ove
       return name;
     };
     const parts: string[] = [];
-    for (const overlay of list) {
-      let content: string;
-      if ('picture' in overlay.content) {
-        const { picture } = overlay.content;
+    const draw = async (content: Overlay['content'], width: number, height: number): Promise<string> => {
+      if ('parts' in content) {
+        const size = width / content.width;
+        const drawings: string[] = [];
+        for (const part of content.parts) {
+          const drawing = `q ${operator([1, 0, 0, 1, part.x * size, part.y * size])}\n${await draw(part.content, part.width * size, part.height * size)}\nQ`;
+          drawings.push('lines' in part.content ? drawing : artifact(drawing));
+        }
+        return drawings.join('\n');
+      }
+      if ('picture' in content) {
+        const { picture } = content;
         const ref = images.get(picture) ?? await embedPicture(document, picture);
         images.set(picture, ref);
-        content = `${operator(boxed(overlay.width, overlay.height))}\n${operator(orientations[picture.orientation]!)} ${nameOf('XObject', 'YrkImage', ref)} Do`;
-      } else if ('lines' in overlay.content) {
-        const text = overlay.content;
-        let writer = writers.get(text.font);
-        // Loaded only for text: it brings a large file along.
-        if (!writer) writers.set(text.font, writer = new (await import('../thai/write')).TextWriter(document, text.font));
-        content = textOperators(text, overlay.width / text.width, writer, nameOf('Font', 'YrkFont', writer.ref).decodeText());
-      } else {
-        content = `${operator(scaled(overlay.width, overlay.height))}\n${shapeOperators(overlay.content)}`;
+        return `${operator(boxed(width, height))}\n${operator(orientations[picture.orientation]!)} ${nameOf('XObject', 'YrkImage', ref)} Do`;
       }
+      if ('lines' in content) {
+        let writer = writers.get(content.font);
+        // Loaded only for text: it brings a large file along.
+        if (!writer) writers.set(content.font, writer = new (await import('../thai/write')).TextWriter(document, content.font));
+        return textOperators(content, width / content.width, writer, nameOf('Font', 'YrkFont', writer.ref).decodeText());
+      }
+      return `${operator(scaled(width, height))}\n${shapeOperators(content)}`;
+    };
+    for (const overlay of list) {
+      let content = await draw(overlay.content, overlay.width, overlay.height);
       const { opacity = 1 } = overlay;
       if (opacity < 1) {
         let state = states.get(opacity);
@@ -80,8 +93,8 @@ export async function addOverlays(document: PDFDocument, overlays: (readonly Ove
         content = `${nameOf('ExtGState', 'YrkState', state)} gs\n${content}`;
       }
       const drawing = `q ${operator(place(overlay))}\n${content}\nQ`;
-      // Only text in a box is part of what the page says. A screen reader passes over the rest.
-      parts.push('lines' in overlay.content && !overlay.repeated ? drawing : `/Artifact BMC ${drawing} EMC`);
+      const says = 'lines' in overlay.content || 'parts' in overlay.content;
+      parts.push(says && !overlay.repeated ? drawing : artifact(drawing));
     }
     leaf.set(key('Resources'), resources);
     // What the page itself leaves switched on must not reach the overlays.

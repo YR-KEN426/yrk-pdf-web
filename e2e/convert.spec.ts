@@ -274,9 +274,10 @@ test('new screens fit a phone in both languages', async ({ page }) => {
   await expect(cells(page)).toHaveCount(3);
   for (const [language, text] of [['TH', th], ['EN', en]] as const) {
     await page.getByRole('button', { name: language, exact: true }).click();
-    for (const name of [text.makeSheets, text.exportImages, text.placeContent, text.addText, text.watermark, text.edgesShort, text.signatureTool]) {
+    for (const name of [text.makeSheets, text.exportImages, text.placeContent, text.addText, text.watermark, text.edgesShort, text.signatureTool, text.stampTool]) {
       await tool(page, name).click();
       if (name === text.signatureTool) await expect(page.locator('#signature-dialog')).toBeVisible();
+      if (name === text.stampTool) await expect(page.locator('#stamp-dialog')).toBeVisible();
       const dialog = page.getByRole('dialog');
       await expect(dialog.last()).toBeVisible();
       expect(await dialog.last().evaluate(element => element.scrollWidth <= element.clientWidth && element.getBoundingClientRect().right <= 320)).toBe(true);

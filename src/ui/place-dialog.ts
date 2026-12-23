@@ -2,16 +2,17 @@ import type { PageViewport } from 'pdfjs-dist';
 import type { TranslationKey } from '../i18n';
 import { parseAmount } from '../thai/amount-in-words';
 import { OpenProblem, maxFileBytes, problemKind } from '../pdf/open';
-import { drawContent, lineHeight, missingIn, type Overlay, type SymbolContent, type SymbolName, type TextContent } from '../pdf/overlays';
+import { drawContent, lineHeight, missingIn, recolored, type Overlay, type SymbolContent, type SymbolName, type TextContent } from '../pdf/overlays';
 import { readPicture } from '../pdf/pictures';
 import { askAmount } from './amount-dialog';
+import { colors } from './colors';
 import type { PageEntry } from './page-list';
 import { problems } from './problems';
 import { askSignature, type Signature } from './signature-dialog';
+import { askStamp } from './stamp-dialog';
 
 /** Larger pictures are only made smaller for the screen. The file gets the whole picture. */
 const screenPixels = 2000;
-const colors: Record<string, SymbolContent['color']> = { black: [0, 0, 0], blue: [0.08, 0.24, 0.75], red: [0.78, 0.16, 0.16], green: [0.05, 0.45, 0.2] };
 /** Points, for a new text. */
 const textSize = 16;
 const [minTextSize, maxTextSize] = [4, 300];
@@ -30,6 +31,8 @@ interface Item {
   /** How far it is turned on the screen, clockwise, because the page was turned after it was put there. */
   turned: number;
   added: boolean;
+  /** Goes on every page, not only on the chosen ones. */
+  everyPage?: boolean;
 }
 
 const mod = (angle: number): number => ((angle % 360) + 360) % 360;
@@ -53,20 +56,24 @@ function drawItem(canvas: HTMLCanvasElement, { content, width, height, turned }:
   drawContent(context, content, width, height);
 }
 
+export type PlaceStart = 'text' | 'signature' | 'amount' | 'stamp';
+
 export interface PlaceOptions {
   /** The number of the page, for the title. */
   number: number;
   /** New things go on these pages too. */
   others: PageEntry[];
+  /** Every page of the file. */
+  all: readonly PageEntry[];
   /** What to add first. */
-  start?: 'text' | 'signature' | 'amount';
+  start?: PlaceStart;
 }
 
 /**
  * Lets the user put text, pictures and symbols on a page, and move, size or remove those already there. New ones also go on the
  * other pages, at the same place. Resolves to the overlays of each page that changed, or undefined when the user cancels.
  */
-export async function placeOnPage(entry: PageEntry, { number, others, start }: PlaceOptions, translate: (key: TranslationKey) => string): Promise<Map<number, Overlay[]> | undefined> {
+export async function placeOnPage(entry: PageEntry, { number, others, all, start }: PlaceOptions, translate: (key: TranslationKey) => string): Promise<Map<number, Overlay[]> | undefined> {
   const dialog = document.querySelector<HTMLDialogElement>('#place-dialog')!;
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector<T>(selector)!;
   const area = find('#place-area');
@@ -188,6 +195,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
     const next = items[Math.min(index, items.length - 1)];
     select(next);
     (next?.element ?? find('#place-picture')).focus();
+    showOthers();
   }
 
   function add(content: Overlay['content'], place: Pick<Item, 'x' | 'y' | 'width' | 'height' | 'turned' | 'added'>): Item {
@@ -195,7 +203,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
     element.className = 'placed';
     element.tabIndex = 0;
     element.setAttribute('role', 'group');
-    element.setAttribute('aria-label', 'picture' in content ? content.picture.name
+    element.setAttribute('aria-label', 'picture' in content ? content.picture.name : 'parts' in content ? content.name
       : 'lines' in content ? content.text.trim() || translate('textBox') : translate('symbol' in content ? symbolKeys[content.symbol] : 'signature'));
     if ('lines' in content) element.classList.add('text', ...content.text.trim() ? [] : ['empty']);
     element.setAttribute('aria-describedby', 'place-help');
@@ -314,6 +322,15 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
     await addPicture(new File([signature.bytes], translate('signature'), { type: 'image/png' }), width);
   }
 
+  async function addStamp(): Promise<void> {
+    const stamp = await askStamp(all.length, translate);
+    if (!stamp || signal.aborted) return;
+    const { content, everyPage } = stamp;
+    const size = Math.min(scale, viewport!.width * 0.7 / content.width, viewport!.height * 0.7 / content.height);
+    addNew(content, content.width * size, content.height * size).everyPage = everyPage;
+    showOthers();
+  }
+
   async function addPicture(file: File, wanted?: number): Promise<void> {
     alert.textContent = '';
     reading++;
@@ -345,24 +362,34 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
 
   async function result(): Promise<Map<number, Overlay[]>> {
     const view = viewport!;
-    const own = scaleOf(view);
+    const unit = scaleOf(view);
     const used = items.filter(item => !isBlank(item));
-    const changed = new Map([[entry.id, used.map(item => overlay(item, view, view.rotation, item.x, item.y, own))]]);
+    const changed = new Map([[entry.id, used.map(item => overlay(item, view, view.rotation, item.x, item.y, unit))]]);
     const added = used.filter(item => item.added);
-    if (!added.length) return changed;
-    for (const other of others) {
+    for (const other of all) {
+      const chosen = others.includes(other);
+      const own = added.filter(item => chosen || item.everyPage);
+      if (!own.length || other.id === entry.id) continue;
       const { viewport: otherView } = await viewOf(other);
       const [width, height] = [otherView.width / view.width, otherView.height / view.height];
       // The same size on paper, at the same place of the page. Pages can have units of their own.
-      changed.set(other.id, [...other.overlays, ...added.map(item => overlay(item, otherView, otherView.rotation, item.x * width, item.y * height, view.scale * scaleOf(otherView)))]);
+      changed.set(other.id, [...other.overlays, ...own.map(item => overlay(item, otherView, otherView.rotation, item.x * width, item.y * height, view.scale * scaleOf(otherView)))]);
     }
     return changed;
   }
 
   find('#place-title').textContent = translate('placeTitle').replace('{n}', String(number));
   const more = find('#place-others');
-  more.hidden = !others.length;
-  more.textContent = translate(others.length === 1 ? 'placeOther' : 'placeOthers').replace('{n}', String(others.length));
+  /** Says where else new things go. */
+  function showOthers(): void {
+    const every = items.some(item => item.everyPage) && others.length < all.length - 1;
+    more.hidden = !others.length && !every;
+    more.textContent = [
+      ...others.length ? [translate(others.length === 1 ? 'placeOther' : 'placeOthers').replace('{n}', String(others.length))] : [],
+      ...every ? [translate('stampEveryPageNote').replace('{n}', String(all.length))] : [],
+    ].join(' ');
+  }
+  showOthers();
   alert.textContent = '';
   confirm.disabled = true;
   select(undefined);
@@ -377,6 +404,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
   const confirmed = new Promise<true>(resolve => { confirm.addEventListener('click', () => resolve(true), { signal }); });
   const parts = [area, find('.editor-tools'), textTools];
   const canvas = document.createElement('canvas');
+  let stopDrawing: (() => Promise<void>) | undefined;
   try {
     const view = await Promise.race([viewOf(entry), cancelled]);
     if (!view) return undefined;
@@ -393,6 +421,11 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
     canvas.height = Math.max(1, Math.round(sharp.height));
     const drawing = page.render({ canvas, viewport: sharp });
     const drawn = Promise.race([drawing.promise, entry.source.workerFailed]).catch(() => { if (!signal.aborted) alert.textContent = translate('pageFailed'); });
+    stopDrawing = async () => {
+      drawing.cancel();
+      await drawn;
+      page.cleanup();
+    };
     if (entry.overlays.some(({ content }) => 'lines' in content)) {
       const loaded = await Promise.race([loadText().then(() => true), cancelled]);
       if (!loaded) return undefined;
@@ -419,12 +452,13 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
           return;
         }
         edited = true;
-        current.content = { ...current.content, color: colorOf() };
+        current.content = recolored(current.content, colorOf());
         drawItem(current.element.querySelector('canvas')!, current);
       }, { signal });
     }
     find('#place-text').addEventListener('click', () => void addText(), { signal });
     find('#place-signature').addEventListener('click', () => void addSignature(), { signal });
+    find('#place-stamp').addEventListener('click', () => void addStamp(), { signal });
     find('#place-amount').addEventListener('click', () => void addAmount(), { signal });
     textInput.addEventListener('input', () => { if (current) changeText(current, { text: textInput.value }); }, { signal });
     sizeInput.addEventListener('input', () => {
@@ -445,18 +479,14 @@ export async function placeOnPage(entry: PageEntry, { number, others, start }: P
     smaller.addEventListener('click', () => { if (current) resize(current, 1 / 1.1); }, { signal });
     larger.addEventListener('click', () => { if (current) resize(current, 1.1); }, { signal });
     confirm.disabled = false;
-    if (start) void { text: addText, signature: addSignature, amount: addAmount }[start]();
+    if (start) void { text: addText, signature: addSignature, amount: addAmount, stamp: addStamp }[start]();
     const accepted = await Promise.race([confirmed, cancelled]);
-    drawing.cancel();
     for (const part of parts) part.inert = true;
     confirm.disabled = true;
-    const changed = accepted && edited ? await Promise.race([result(), cancelled]) : undefined;
-    listeners.abort();
-    await drawn;
-    page.cleanup();
-    return changed;
+    return accepted && edited ? await Promise.race([result(), cancelled]) : undefined;
   } finally {
     listeners.abort();
+    await stopDrawing?.();
     for (const part of parts) part.inert = false;
     canvas.width = canvas.height = 0;
     stage.replaceChildren();

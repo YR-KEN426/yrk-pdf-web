@@ -6,13 +6,13 @@ import { History, insert, move, pagesOf, rotate, type Pages } from './page-list'
 import { exportImages } from './export-images';
 import { askImages } from './images-dialog';
 import { askMark } from './marks-dialog';
-import { placeOnPage } from './place-dialog';
+import { placeOnPage, type PlaceStart } from './place-dialog';
 import { createSave, type SaveOptions } from './save-flow';
 import { askSheets } from './sheets-dialog';
 import { askSplit } from './split-dialog';
 import { Unsaved } from './unsaved';
 
-export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | 'text' | 'signature' | 'amount' | 'watermark' | 'edges';
+export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | PlaceStart | 'watermark' | 'edges';
 
 export interface Workspace {
   /** Shows the files as one list of pages. Asks first when that would drop work, and closes the new files if the user keeps the old ones. */
@@ -196,14 +196,14 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     await run((_, own) => exportImages(pages, { ...own, ...options, positions }, ask, translate), () => false);
   }
 
-  async function place(start?: 'text' | 'signature' | 'amount'): Promise<void> {
+  async function place(start?: PlaceStart): Promise<void> {
     if (!history || !grid || grid.dragging) return;
     const pages = history.current;
     const { selected } = grid;
     const chosen = selected.size ? pages.filter(page => selected.has(page.id)) : pages.slice(0, 1);
     const [first, ...others] = chosen;
     try {
-      const changed = await placeOnPage(first!, { number: pages.indexOf(first!) + 1, others, start }, translate);
+      const changed = await placeOnPage(first!, { number: pages.indexOf(first!) + 1, others, all: pages, start }, translate);
       if (!changed || history?.current !== pages) return;
       const same = [...changed].every(([id, overlays]) => !overlays.length && !pages.find(page => page.id === id)!.overlays.length);
       if (!same) change(pages.map(page => changed.has(page.id) ? { ...page, overlays: changed.get(page.id)! } : page));
@@ -265,6 +265,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   find('#place-content').addEventListener('click', () => void place());
   find('#add-text').addEventListener('click', () => void place('text'));
   find('#add-signature').addEventListener('click', () => void place('signature'));
+  find('#add-stamp').addEventListener('click', () => void place('stamp'));
   find('#add-watermark').addEventListener('click', () => void mark('watermark'));
   find('#add-edges').addEventListener('click', () => void mark('edges'));
 
@@ -287,7 +288,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
         case 'sheets': return sheets();
         case 'export': return images();
         case 'place': return place();
-        case 'text': case 'signature': case 'amount': return place(tool);
+        case 'text': case 'signature': case 'amount': case 'stamp': return place(tool);
         case 'watermark': case 'edges': return mark(tool);
       }
     },

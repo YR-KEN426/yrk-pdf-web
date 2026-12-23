@@ -171,13 +171,21 @@ test('fits 320px and 375px screens in both languages', async ({ page }) => {
   }
 });
 
-test('home has twelve tools, and each opens a file chooser', async ({ page }) => {
+test('the first page does not wait for the parts that shape Thai or read PDFs', async ({ page }) => {
+  const loaded: string[] = [];
+  page.on('request', request => { loaded.push(request.url()); });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  expect(loaded.filter(url => /harfbuzz|Sarabun|pdfjs|pdf-worker|\.wasm/.test(url))).toEqual([]);
+});
+
+test('home has thirteen tools, and each opens a file chooser', async ({ page }) => {
   await page.goto('/');
   const tiles = page.locator('#tools li');
-  await expect(tiles).toHaveCount(12);
-  await expect(tiles.getByRole('heading', { level: 3 })).toHaveCount(12);
-  await expect(tiles.locator('a, button, [tabindex]')).toHaveText([th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.watermark, th.edges, th.signature, th.amount]);
-  for (const name of [th.chooseFiles, th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.watermark, th.edges, th.signature, th.amount]) {
+  await expect(tiles).toHaveCount(13);
+  await expect(tiles.getByRole('heading', { level: 3 })).toHaveCount(13);
+  await expect(tiles.locator('a, button, [tabindex]')).toHaveText([th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.watermark, th.edges, th.signature, th.amount, th.stamp]);
+  for (const name of [th.chooseFiles, th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.watermark, th.edges, th.signature, th.amount, th.stamp]) {
     const chooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name, exact: true }).click();
     const chooser = await chooserPromise;
@@ -193,7 +201,7 @@ test('production includes asset licenses and CSP-safe markup', async ({ page, re
   await page.goto('/licenses.html');
   const content = await page.locator('main').innerText();
   expect(content).not.toMatch(/GENERAL PUBLIC LICENSE|LIBERATION/i);
-  for (const notice of ['IBM Plex Sans Thai', 'The Sarabun Project Authors', 'harfbuzzjs 1.6.4', 'OFL-1.1', 'SIL OPEN FONT LICENSE Version 1.1', 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x, image-plus, layout-grid, image-down, minus, type, droplet, panel-top, signature, banknote)', 'ISC License', 'The MIT License (MIT)', 'Cole Bemis', 'pdfjs-dist 6.5.438', '@cantoo/pdf-lib 2.11.1', 'PDFium Authors', 'Adobe Systems Incorporated', 'qcms']) {
+  for (const notice of ['IBM Plex Sans Thai', 'The Sarabun Project Authors', 'harfbuzzjs 1.6.4', 'OFL-1.1', 'SIL OPEN FONT LICENSE Version 1.1', 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x, image-plus, layout-grid, image-down, minus, type, droplet, panel-top, signature, banknote, stamp)', 'ISC License', 'The MIT License (MIT)', 'Cole Bemis', 'pdfjs-dist 6.5.438', '@cantoo/pdf-lib 2.11.1', 'PDFium Authors', 'Adobe Systems Incorporated', 'qcms']) {
     expect(content).toContain(notice);
   }
 });

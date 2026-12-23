@@ -86,7 +86,7 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
   }
 
   /** A file being opened, or a warning waiting for an answer, comes first. */
-  const busy = (): boolean => opening !== undefined || ['#ask-dialog', '#order-dialog', '#split-dialog', '#sheets-dialog', '#images-dialog', '#place-dialog', '#watermark-dialog', '#edges-dialog', '#signature-dialog', '#amount-dialog'].some(id => find<HTMLDialogElement>(id).open);
+  const busy = (): boolean => opening !== undefined || ['#ask-dialog', '#order-dialog', '#split-dialog', '#sheets-dialog', '#images-dialog', '#place-dialog', '#watermark-dialog', '#edges-dialog', '#signature-dialog', '#amount-dialog', '#stamp-dialog'].some(id => find<HTMLDialogElement>(id).open);
 
   async function open(files: File[], purpose: Purpose): Promise<void> {
     if (busy() || !files.length) return;

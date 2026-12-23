@@ -61,8 +61,11 @@
                 <path d="M70 136h284M70 166h284" stroke="#d5dae2"/>
                 <text x="70" y="198" font-size="16" font-weight="700" fill="#0e1116" data-i18n="total"></text><text x="354" y="198" font-size="16" font-weight="700" text-anchor="end" fill="#0e1116" data-i18n="totalPrice"></text>
                 <text x="354" y="222" font-size="13" text-anchor="end" fill="#4a5160" data-i18n="totalWords"></text>
-                <!-- The stamp and the signature come back with their tools (steps 8 and 9). -->
-                <path d="M196 330l44 46 92-110" fill="none" stroke="#143dbf" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M214 366c14-44 34-58 30-24-3 24-18 36-12 14 8-28 26-32 24-10s12 12 20-6 12 14 24 4 20-10 44-14" fill="none" stroke="#1d3fa8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M206 386h148" stroke="#8a919e"/>
+                <g transform="rotate(-9 168 300)">
+                  <rect x="66" y="256" width="212" height="76" rx="9" fill="none" stroke="#c62828" stroke-width="5"/><rect x="74" y="264" width="196" height="60" rx="5" fill="none" stroke="#c62828" stroke-width="1.5"/>
+                  <text x="172" y="305" font-size="29" font-weight="700" text-anchor="middle" fill="#c62828" data-i18n="stampSample"></text>
+                </g>
               </g>
             </svg>
           </div>
@@ -119,6 +122,10 @@
             <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#7d1515" stroke-width="2"/><rect x="58" y="14" width="38" height="18" rx="3" fill="#fbdedd"/><path d="M64 23h26" stroke="#c62828" stroke-width="4" stroke-linecap="round"/><path d="M77 38v8m-4-4 4 4 4-4" fill="none" stroke="#0e1116" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 56h78M16 66h48" stroke="#b9a3a1" stroke-width="3" stroke-linecap="round"/></svg>
             <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="amount" data-i18n="amount"></button></h3><p data-i18n="amountDescription"></p></div>
           </li>
+          <li class="tile tile-amber">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#5c4400" stroke-width="2"/><path d="M16 18h46M16 28h34" stroke="#d8c79a" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-10 68 50)"><rect x="42" y="36" width="54" height="28" rx="4" fill="none" stroke="#c62828" stroke-width="3"/><rect x="46.5" y="40.5" width="45" height="19" fill="none" stroke="#c62828"/><path d="m60 50 6 6 12-12" fill="none" stroke="#c62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="stamp" data-i18n="stamp"></button></h3><p data-i18n="stampDescription"></p></div>
+          </li>
         </ul>
       </section>
       <section class="windows-band" id="windows">
@@ -162,6 +169,7 @@
             <button type="button" data-page-tool="keep"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span data-i18n="keepPages"></span></button>
             <button type="button" id="add-text"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg><span data-i18n="addText"></span></button>
             <button type="button" id="add-signature"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"/><path d="M3 21h18"/></svg><span data-i18n="signatureTool"></span></button>
+            <button type="button" id="add-stamp"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/><path d="M20 15.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1z"/><path d="M5 22h14"/></svg><span data-i18n="stampTool"></span></button>
             <button type="button" id="place-content"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg><span data-i18n="placeContent"></span></button>
           </div>
           <div class="tool-group">
@@ -291,6 +299,7 @@
       <div class="editor-tools">
         <button type="button" class="button" id="place-text"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg><span data-i18n="addText"></span></button>
         <button type="button" class="button" id="place-signature"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"/><path d="M3 21h18"/></svg><span data-i18n="signature"></span></button>
+        <button type="button" class="button" id="place-stamp"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/><path d="M20 15.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1z"/><path d="M5 22h14"/></svg><span data-i18n="stamp"></span></button>
         <button type="button" class="button" id="place-amount"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span data-i18n="amount"></span></button>
         <button type="button" class="button" id="place-picture"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg><span data-i18n="addPicture"></span></button>
         <div class="editor-group" role="group" data-i18n-label="symbolsLabel"><button type="button" class="symbol" data-symbol="check"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="cross"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="box"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="checkedBox"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="dot"><canvas aria-hidden="true"></canvas></button><button type="button" class="symbol" data-symbol="star"><canvas aria-hidden="true"></canvas></button></div>
@@ -403,6 +412,35 @@
         <div class="dialog-actions">
           <button type="button" class="button" data-cancel data-i18n="cancel"></button>
           <button type="submit" class="button button-primary" data-i18n="placeConfirm"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="stamp-dialog" class="marks" aria-labelledby="stamp-title">
+      <h2 id="stamp-title" data-i18n="stamp"></h2>
+      <form novalidate>
+        <div class="stamp-side">
+          <div class="marks-preview"><canvas role="img"></canvas></div>
+          <div class="segments" role="radiogroup" data-i18n-label="stampLanguage"><label><input type="radio" name="stamp-language" value="th" checked><span data-i18n="thaiWords"></span></label><label><input type="radio" name="stamp-language" value="en"><span data-i18n="englishWords"></span></label><label><input type="radio" name="stamp-language" value="both"><span data-i18n="bothLanguages"></span></label></div>
+          <div class="stamp-presets" id="stamp-presets" role="radiogroup" data-i18n-label="stampPresets"></div>
+        </div>
+        <div class="marks-fields">
+          <label class="choice"><span data-i18n="stampText"></span><input type="text" name="stamp-text" maxlength="80" autocomplete="off"></label>
+          <label class="choice"><span data-i18n="stampDetails"></span><textarea name="stamp-details" rows="2" maxlength="400" autocomplete="off"></textarea></label>
+          <label class="choice" data-certified="yes" hidden><span data-i18n="stampPurpose"></span><input type="text" name="purpose" maxlength="120" autocomplete="off"></label>
+          <div class="signature-row" data-certified="yes" hidden><button type="button" class="button" id="stamp-sign" data-i18n="stampSign"></button><button type="button" class="button" id="stamp-unsign" data-i18n="stampUnsign" hidden></button></div>
+          <div class="marks-row">
+            <label class="choice" data-certified="no"><span data-i18n="stampShape"></span><select name="stamp-shape"><option value="box" data-i18n="shapeBox"></option><option value="doubleBox" data-i18n="shapeDoubleBox"></option><option value="oval" data-i18n="shapeOval"></option><option value="ribbon" data-i18n="shapeRibbon"></option><option value="seal" data-i18n="shapeSeal"></option></select></label>
+            <label class="choice"><span data-i18n="stampDateStyle"></span><select name="date-style"><option value="none" data-i18n="dateNone"></option><option value="thaiShort">29 ต.ค. 2569</option><option value="thaiLong">29 ตุลาคม 2569</option><option value="thaiNumeric">29/10/2569</option><option value="english">29 Oct 2026</option></select></label>
+            <label class="choice"><span data-i18n="stampDate"></span><input type="date" name="stamp-date" min="1900-01-01" max="2200-12-31"></label>
+          </div>
+          <fieldset class="editor-group"><legend data-i18n="stampColor"></legend><label class="swatch"><input type="radio" name="stamp-color" value="red"><span class="swatch-red"></span><span class="visually-hidden" data-i18n="red"></span></label><label class="swatch"><input type="radio" name="stamp-color" value="blue"><span class="swatch-blue"></span><span class="visually-hidden" data-i18n="blue"></span></label><label class="swatch"><input type="radio" name="stamp-color" value="green"><span class="swatch-green"></span><span class="visually-hidden" data-i18n="green"></span></label><label class="swatch"><input type="radio" name="stamp-color" value="black"><span class="swatch-black"></span><span class="visually-hidden" data-i18n="black"></span></label></fieldset>
+          <label class="check"><input type="checkbox" name="every-page"> <span data-i18n="stampEveryPage"></span></label>
+          <p class="field-error" role="alert"></p>
+          <p class="hint" data-certified="yes" data-i18n="stampCertifiedNote" hidden></p>
+          <div class="dialog-actions">
+            <button type="button" class="button" data-cancel data-i18n="cancel"></button>
+            <button type="submit" class="button button-primary" data-i18n="placeConfirm"></button>
+          </div>
         </div>
       </form>
     </dialog>
