@@ -3,12 +3,22 @@ import th from '../src/i18n/th.json';
 import en from '../src/i18n/en.json';
 import { CSP } from '../build/csp';
 import { escapeHtml, isAllowedLicense } from '../build/licenses';
+import { readFileSync, readdirSync } from 'node:fs';
 
 test('translations have matching, nonempty keys', () => {
   expect(Object.keys(th).sort()).toEqual(Object.keys(en).sort());
   for (const value of [...Object.values(th), ...Object.values(en)]) {
     expect(value.trim()).not.toBe('');
   }
+});
+
+test('home translation keys are complete and used', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const keys = new Set(Array.from(html.matchAll(/data-i18n(?:-label)?="([^"]+)"/g), match => match[1]));
+  for (const key of keys) expect(th).toHaveProperty(key!);
+  // Text set at run time is named in the scripts.
+  const scripts = ['src/main.ts', ...readdirSync('src/ui').map(name => `src/ui/${name}`)].map(path => readFileSync(path, 'utf8')).join('\n');
+  for (const key of Object.keys(th)) expect(keys.has(key) || scripts.includes(`'${key}'`), key).toBe(true);
 });
 
 test('CSP matches plan', () => {

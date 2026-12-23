@@ -17,7 +17,8 @@ test('production pages load without external requests or policy violations', asy
     });
   });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: th.name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(th.headline + th.headlineEnd);
+  await expect(page.getByText(th.name, { exact: true })).toBeVisible();
   for (const path of ['/', '/licenses.html']) {
     await page.goto(path);
     expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).toBe(CSP);
@@ -158,11 +159,102 @@ test('language switch works with unavailable storage', async ({ page }) => {
   await expect(page.getByText(en.description)).toBeVisible();
 });
 
-test('fits a 320px screen in both languages', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+test('fits 320px and 375px screens in both languages', async ({ page }) => {
   await page.goto('/');
-  for (const language of ['TH', 'EN']) {
-    await page.getByRole('button', { name: language }).click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 640 });
+    for (const language of ['TH', 'EN']) {
+      await page.getByRole('button', { name: language }).click();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
   }
+});
+
+test('home has seven non-interactive tools and opens a file chooser', async ({ page }) => {
+  await page.goto('/');
+  const tiles = page.locator('#tools li');
+  await expect(tiles).toHaveCount(7);
+  await expect(tiles.getByRole('heading', { level: 3 })).toHaveCount(7);
+  await expect(tiles.getByText(th.soon, { exact: true })).toHaveCount(7);
+  await expect(tiles.locator('a, button, [tabindex]')).toHaveCount(0);
+  const chooserPromise = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: th.chooseFiles }).click();
+  const chooser = await chooserPromise;
+  expect(chooser.isMultiple()).toBe(false);
+  expect(await chooser.element().getAttribute('accept')).toBe('.pdf,application/pdf');
+});
+
+test('production includes asset licenses and CSP-safe markup', async ({ page, request }) => {
+  const response = await request.get('/');
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).not.toMatch(/\sstyle\s*=|<style[\s>]/i);
+  await page.goto('/licenses.html');
+  const content = await page.locator('main').innerText();
+  expect(content).not.toMatch(/GENERAL PUBLIC LICENSE|LIBERATION/i);
+  for (const notice of ['IBM Plex Sans Thai', 'OFL-1.1', 'SIL OPEN FONT LICENSE Version 1.1', 'Lucide 1.96.0 (plus, sun, moon, check)', 'ISC License', 'The MIT License (MIT)', 'Cole Bemis', 'pdfjs-dist 6.5.438', '@cantoo/pdf-lib 2.11.1', 'PDFium Authors', 'Adobe Systems Incorporated', 'qcms']) {
+    expect(content).toContain(notice);
+  }
+});
+
+test('loads the bundled Thai font from the same origin', async ({ page, baseURL }) => {
+  const fontRequests: string[] = [];
+  page.on('request', request => {
+    if (request.resourceType() === 'font') fontRequests.push(request.url());
+  });
+  await page.goto('/');
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some(font => font.family === 'IBM Plex Sans Thai' && font.status === 'loaded');
+  });
+  expect(loaded).toBe(true);
+  expect(fontRequests.length).toBeGreaterThan(0);
+  for (const url of fontRequests) expect(new URL(url).origin).toBe(baseURL);
+});
+
+test('theme follows system changes, then persists an explicit override', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: th.useLight })).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: th.useDark }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'EN' }).click();
+  await expect(page.getByRole('button', { name: en.useLight })).toBeVisible();
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveCSS('color-scheme', 'dark');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(['language', 'theme']);
+  await page.getByRole('button', { name: en.useLight }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+});
+
+test('invalid saved theme falls back to the system', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => localStorage.setItem('theme', 'invalid'));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('theme works without storage', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: th.useDark }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: th.useLight }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });

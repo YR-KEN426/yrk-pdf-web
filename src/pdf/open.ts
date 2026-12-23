@@ -1,0 +1,98 @@
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+
+/** Saving needs about seven times the file size in memory: 100 MB took 740 MB, near what a phone gives one tab. */
+export const maxFileBytes = 100 * 1024 * 1024;
+
+export type ProblemKind =
+  | 'corrupt' | 'unsupported' | 'tooLarge' | 'memory' | 'unreadable' | 'multiple' | 'connection' | 'unknown';
+
+export class OpenProblem extends Error {
+  constructor(readonly kind: ProblemKind, options?: ErrorOptions) {
+    super(kind, options);
+    this.name = 'OpenProblem';
+  }
+}
+
+export interface OpenedPdf {
+  /** The original file. Read it again when saving instead of keeping its bytes in memory. */
+  readonly file: File;
+  /** Kept only in memory, to open the same file for editing. */
+  readonly password: string | undefined;
+  /** The file has a password or restrictions. A saved copy has neither. */
+  readonly encrypted: boolean;
+  /** Resolves when an image is too large to draw. It is missing from the pages on screen, but not from a saved copy. */
+  readonly oversizedImage: Promise<void>;
+  readonly document: PDFDocumentProxy;
+  /** Rejects if the PDF worker stops while the file is open. Work waiting for it would never finish. */
+  readonly workerFailed: Promise<never>;
+  close(): Promise<void>;
+}
+
+export interface OpenOptions {
+  /** Returns the password, or undefined when the user cancels. */
+  askPassword(wrongPassword: boolean): Promise<string | undefined>;
+  signal: AbortSignal;
+}
+
+export function hasPdfHeader(start: Uint8Array): boolean {
+  // Readers accept other bytes before the header, within the first 1024.
+  return new TextDecoder('latin1').decode(start.subarray(0, 1024)).includes('%PDF-');
+}
+
+export function problemKind(error: unknown): ProblemKind {
+  if (error instanceof OpenProblem) return error.kind;
+  const { name, message } = error instanceof Error ? error : { name: '', message: String(error) };
+  if (name === 'InvalidPDFException') return 'corrupt';
+  if (name === 'NotReadableError' || name === 'NotFoundError') return 'unreadable';
+  if (name === 'RangeError' || /out of memory|allocation failed/i.test(message)) return 'memory';
+  if (/dynamically imported module|importing a module script|worker failed/i.test(message)) return 'connection';
+  return 'unknown';
+}
+
+/** Opens a PDF for viewing. Returns undefined when the user cancels, and throws OpenProblem when it cannot open. */
+export async function openPdf(file: File, { askPassword, signal }: OpenOptions): Promise<OpenedPdf | undefined> {
+  let destroy: (() => Promise<void>) | undefined;
+  try {
+    if (file.size > maxFileBytes) throw new OpenProblem('tooLarge');
+    if (!hasPdfHeader(new Uint8Array(await file.slice(0, 1024).arrayBuffer()))) throw new OpenProblem('unsupported');
+    if (signal.aborted) return undefined;
+
+    const { loadDocument } = await import('./pdfjs');
+    if (signal.aborted) return undefined;
+    const data = new Uint8Array(await file.arrayBuffer());
+    if (signal.aborted) return undefined;
+
+    const loading = loadDocument(data);
+    const { task } = loading;
+    destroy = loading.destroy;
+    let password: string | undefined;
+    const cancelled = new Promise<undefined>(resolve => {
+      signal.addEventListener('abort', () => resolve(undefined), { once: true });
+      task.onPassword = (submit: (value: string) => void, reason: number) => {
+        if (signal.aborted) return;
+        void askPassword(reason === 2).then(value => {
+          if (value === undefined || signal.aborted) return resolve(undefined);
+          password = value;
+          submit(value);
+        });
+      };
+    });
+    const document = await Promise.race([
+      // A damaged file can load and still have no readable page.
+      task.promise.then(async loaded => { (await loaded.getPage(1)).cleanup(); return loaded; }),
+      loading.workerFailed,
+      cancelled,
+    ]);
+    if (!document || signal.aborted) {
+      void destroy(); // Do not keep the user waiting for a slow worker.
+      return undefined;
+    }
+    // Null for a file without encryption.
+    const encrypted = await Promise.race([document.getPermissions(), loading.workerFailed]) !== null;
+    return { file, password, encrypted, oversizedImage: loading.oversizedImage, document, workerFailed: loading.workerFailed, close: destroy };
+  } catch (error) {
+    void destroy?.();
+    if (signal.aborted) return undefined;
+    throw new OpenProblem(problemKind(error), { cause: error });
+  }
+}

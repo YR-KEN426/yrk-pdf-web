@@ -1,5 +1,8 @@
 import './style.css';
 import { t, type Language, type TranslationKey } from './i18n';
+import { setupTheme } from './ui/theme';
+import { setupOpenFlow } from './ui/open-flow';
+import { setupWorkspace } from './ui/workspace';
 
 const storageKey = 'language';
 
@@ -13,15 +16,23 @@ function readLanguage(): Language {
   return navigator.language.toLowerCase().startsWith('th') ? 'th' : 'en';
 }
 
+const currentLanguage = (): Language => document.documentElement.lang as Language;
+const translate = (key: TranslationKey): string => t(key, currentLanguage());
+const workspace = setupWorkspace(translate);
+
 function render(language: Language): void {
   document.documentElement.lang = language;
   document.title = t('title', language);
-  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
-    element.textContent = t(element.dataset.i18n as TranslationKey, language);
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.getAttribute('data-i18n') as TranslationKey, language);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-label]')) {
+    element.setAttribute('aria-label', t(element.getAttribute('data-i18n-label') as TranslationKey, language));
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-language]')) {
     button.setAttribute('aria-pressed', String(button.dataset.language === language));
   }
+  workspace.refresh();
 }
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-language]')) {
@@ -36,3 +47,5 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-languag
   });
 }
 render(readLanguage());
+setupTheme(currentLanguage);
+setupOpenFlow({ translate, onOpen: pdf => workspace.open(pdf) });

@@ -7,22 +7,182 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
     <title>YRK PDF Web</title>
+    <link rel="preload" href="/src/assets/fonts/IBMPlexSansThai-Bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/src/assets/fonts/IBMPlexSansThai-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
   </head>
   <body>
-    <main>
-      <div class="language">
-        <button type="button" data-language="th" lang="th" aria-pressed="true">TH</button>
-        <button type="button" data-language="en" lang="en" aria-pressed="false">EN</button>
+    <header class="hero-band">
+      <div class="container site-header">
+        <div class="brand"><span class="brand-mark" aria-hidden="true" data-i18n="mark"></span><span data-i18n="name"></span></div>
+        <span class="status" data-i18n="status"></span>
+        <nav class="navigation">
+          <a href="#tools" data-i18n="tools"></a>
+          <a href="https://pdf.yrklab.com" data-i18n="windows"></a>
+          <div class="language">
+            <button type="button" data-language="th" lang="th" aria-pressed="true" data-i18n="th"></button>
+            <button type="button" data-language="en" lang="en" aria-pressed="false" data-i18n="en"></button>
+          </div>
+          <button type="button" class="theme-button" id="theme-button" data-i18n-label="useDark">
+            <svg class="moon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+            <svg class="sun" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+        </nav>
       </div>
-      <h1 data-i18n="name"></h1>
-      <p data-i18n="description"></p>
-      <p class="status" data-i18n="status"></p>
-      <nav>
-        <a href="https://pdf.yrklab.com" data-i18n="windows"></a>
-        <a href="/licenses.html" data-i18n="licenses"></a>
-      </nav>
-      <footer data-i18n="copyright"></footer>
+    </header>
+    <main id="home">
+      <section class="hero-band">
+        <div class="container hero">
+          <div class="hero-copy">
+            <h1><span data-i18n="headline"></span><br><span data-i18n="headlineEnd"></span></h1>
+            <p class="description"><span data-i18n="description"></span> <span class="nowrap" data-i18n="noSignup"></span> <span class="nowrap" data-i18n="noUpload"></span></p>
+            <button class="cta" type="button" id="choose-files" data-choose-file>
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span data-i18n="chooseFiles"></span>
+            </button>
+            <span class="drop-hint" data-i18n="dropHint"></span>
+          </div>
+          <div class="hero-art">
+            <svg role="img" data-i18n-label="quotationLabel" viewBox="0 0 560 480">
+              <g transform="translate(-34 0) rotate(8 420 300)">
+                <rect x="268" y="66" width="270" height="430" rx="4" fill="#b9c5d6"/><rect x="262" y="58" width="270" height="430" rx="4" fill="#ffffff"/>
+                <rect x="286" y="86" width="222" height="130" rx="3" fill="#1d4ed8"/><path d="M286 216l66-72 48 46 30-26 78 52z" fill="#9ab8ff"/><circle cx="468" cy="118" r="14" fill="#ffd166"/>
+              </g>
+              <g transform="rotate(-5 210 280)">
+                <rect x="50" y="36" width="340" height="480" rx="4" fill="#b9c5d6"/><rect x="42" y="26" width="340" height="480" rx="4" fill="#ffffff"/>
+                <text x="70" y="72" font-size="23" font-weight="700" fill="#0e1116" data-i18n="quotation"></text><text x="354" y="72" font-size="13" text-anchor="end" fill="#4a5160" data-i18n="sample"></text>
+                <path d="M70 90h284" stroke="#0e1116" stroke-width="2"/>
+                <g font-size="14" fill="#0e1116">
+                  <text x="70" y="124" data-i18n="designWork"></text><text x="354" y="124" text-anchor="end" data-i18n="designPrice"></text>
+                  <text x="70" y="154" data-i18n="printWork"></text><text x="354" y="154" text-anchor="end" data-i18n="printPrice"></text>
+                </g>
+                <path d="M70 136h284M70 166h284" stroke="#d5dae2"/>
+                <text x="70" y="198" font-size="16" font-weight="700" fill="#0e1116" data-i18n="total"></text><text x="354" y="198" font-size="16" font-weight="700" text-anchor="end" fill="#0e1116" data-i18n="totalPrice"></text>
+                <text x="354" y="222" font-size="13" text-anchor="end" fill="#4a5160" data-i18n="totalWords"></text>
+                <path d="M214 366c14-44 34-58 30-24-3 24-18 36-12 14 8-28 26-32 24-10s12 12 20-6 12 14 24 4 20-10 44-14" fill="none" stroke="#1d3fa8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M206 386h148" stroke="#8a919e"/>
+                <g transform="rotate(-9 168 300)">
+                  <rect x="66" y="256" width="212" height="76" rx="9" fill="none" stroke="#c62828" stroke-width="5"/><rect x="74" y="264" width="196" height="60" rx="5" fill="none" stroke="#c62828" stroke-width="1.5"/>
+                  <text x="172" y="305" font-size="29" font-weight="700" text-anchor="middle" fill="#c62828" data-i18n="stamp"></text>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+      <section class="container tools" id="tools">
+        <h2 data-i18n="toolsHeading"></h2>
+        <ul class="tiles">
+          <li class="tile tile-merge">
+            <svg aria-hidden="true" width="230" height="150" viewBox="0 0 230 150"><g stroke="#7d1515" stroke-width="2"><rect x="8" y="26" width="66" height="92" rx="4" fill="#ffd9d6" transform="rotate(-10 40 72)"/><rect x="48" y="28" width="66" height="92" rx="4" fill="#ffffff" transform="rotate(6 80 74)"/><rect x="152" y="22" width="72" height="104" rx="4" fill="#ffffff"/><path d="M152 56h72M152 91h72"/></g><path d="M124 74h18m-7-7 7 7-7 7" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="tile-copy"><h3 data-i18n="merge"></h3><p><span data-i18n="mergeDescription"></span> <span class="nowrap" data-i18n="mergeOrder"></span></p><small data-i18n="soon"></small></div>
+          </li>
+          <li class="tile tile-blue tile-large">
+            <svg aria-hidden="true" width="150" height="92" viewBox="0 0 150 92"><g fill="#ffffff" stroke="#1d3fa8" stroke-width="2"><rect x="4" y="8" width="56" height="76" rx="4"/><rect x="90" y="4" width="56" height="36" rx="4"/><rect x="90" y="52" width="56" height="36" rx="4"/></g><path d="M4 46h72" stroke="#c62828" stroke-width="2.5" stroke-dasharray="6 5"/></svg>
+            <div class="tile-copy"><h3 data-i18n="split"></h3><p data-i18n="splitDescription"></p><small data-i18n="soon"></small></div>
+          </li>
+          <li class="tile tile-amber tile-large">
+            <svg aria-hidden="true" width="170" height="92" viewBox="0 0 170 92"><g fill="#ffffff" stroke="#6b4700" stroke-width="2"><rect x="4" y="14" width="48" height="66" rx="4"/><rect x="118" y="14" width="48" height="66" rx="4"/></g><rect x="58" y="10" width="48" height="66" rx="4" fill="#c62828" stroke="#7d1515" stroke-width="2" transform="rotate(14 82 44)"/></svg>
+            <div class="tile-copy"><h3 data-i18n="organize"></h3><p data-i18n="organizeDescription"></p><small data-i18n="soon"></small></div>
+          </li>
+          <li class="tile tile-green">
+            <svg aria-hidden="true" width="150" height="80" viewBox="0 0 150 80"><rect x="4" y="14" width="66" height="50" rx="5" fill="#1b7f3b"/><path d="M8 60l20-24 14 14 8-7 16 17z" fill="#d9f0e0"/><path d="M78 40h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="100" y="6" width="46" height="66" rx="4" fill="#ffffff" stroke="#115427" stroke-width="2"/></svg>
+            <div class="tile-copy"><h3 data-i18n="imagesToPdf"></h3><p data-i18n="imagesToPdfDescription"></p><small data-i18n="soon"></small></div>
+          </li>
+          <li class="tile tile-grey">
+            <svg aria-hidden="true" width="150" height="80" viewBox="0 0 150 80"><rect x="4" y="6" width="46" height="66" rx="4" fill="#ffffff" stroke="#3a4252" stroke-width="2"/><path d="M58 40h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="80" y="14" width="66" height="50" rx="5" fill="#1d4ed8"/><path d="M84 60l20-24 14 14 8-7 16 17z" fill="#dce7ff"/></svg>
+            <div class="tile-copy"><h3 data-i18n="pdfToImages"></h3><p data-i18n="pdfToImagesDescription"></p><small data-i18n="soon"></small></div>
+          </li>
+          <li class="tile tile-blue">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#1d3fa8" stroke-width="2"/><g fill="#9ab8ff"><rect x="12" y="12" width="40" height="25" rx="2"/><rect x="58" y="12" width="40" height="25" rx="2"/><rect x="12" y="43" width="40" height="25" rx="2"/><rect x="58" y="43" width="40" height="25" rx="2"/></g></svg>
+            <div class="tile-copy"><h3 data-i18n="nup"></h3><p data-i18n="nupDescription"></p><small data-i18n="soon"></small></div>
+          </li>
+          <li class="tile tile-pink">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="56" height="72" rx="4" fill="#ffffff" stroke="#7d1515" stroke-width="2"/><path d="M14 18h36M14 28h28" stroke="#b9a3a1" stroke-width="3" stroke-linecap="round"/><path d="M34 52l14 14 34-38" fill="none" stroke="#c62828" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="tile-copy"><h3 data-i18n="symbols"></h3><p data-i18n="symbolsDescription"></p><small data-i18n="soon"></small></div>
+          </li>
+        </ul>
+      </section>
+      <section class="windows-band" id="windows">
+        <div class="container windows">
+          <div class="windows-copy"><h2><span data-i18n="windowsHeading"></span> <span data-i18n="windowsUse"></span></h2><p><span data-i18n="windowsDescription"></span> <span class="nowrap" data-i18n="free"></span></p></div>
+          <a class="download" href="https://pdf.yrklab.com" data-i18n="download"></a>
+        </div>
+      </section>
     </main>
+    <main id="workspace" hidden>
+      <div class="file-bar">
+        <div class="container file-bar-row">
+          <div class="file-info">
+            <h1 id="file-name" tabindex="-1"></h1>
+            <p><span id="page-count"></span> · <span data-i18n="fileStays"></span></p>
+            <p class="unsaved" id="unsaved" data-i18n="unsaved" hidden></p>
+            <p id="save-status" role="status"></p>
+          </div>
+          <button type="button" class="button" data-choose-file data-i18n="chooseAnother"></button>
+          <button type="button" class="button" id="close-file" data-i18n="closeFile"></button>
+          <button type="button" class="button button-primary" id="save-file" data-i18n="savePdf"></button>
+        </div>
+      </div>
+      <div class="container pages">
+        <div class="selection-bar">
+          <p id="selection-status" role="status"></p>
+          <button type="button" class="button" id="select-all" data-i18n="selectAll"></button>
+          <button type="button" class="button" id="clear-selection" data-i18n="clearSelection"></button>
+        </div>
+        <p class="notice" id="large-image" role="status" data-i18n="largeImage" hidden></p>
+        <div class="page-grid" id="page-grid" role="group" data-i18n-label="pagesLabel"></div>
+      </div>
+      <template id="page-template">
+        <button type="button" class="page" aria-pressed="false">
+          <span class="page-frame">
+            <span class="paper"></span>
+            <span class="page-failed" data-i18n="pageFailed"></span>
+            <svg class="page-check" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <span class="page-number"></span>
+        </button>
+      </template>
+    </main>
+    <input type="file" id="file-input" accept=".pdf,application/pdf" hidden>
+    <dialog id="open-dialog">
+      <section data-panel="loading" hidden>
+        <h2 id="loading-title" tabindex="-1" data-i18n="loading"></h2>
+        <div class="dialog-actions"><button type="button" class="button" data-cancel data-i18n="cancel"></button></div>
+      </section>
+      <section data-panel="password" hidden>
+        <h2 id="password-title" data-i18n="passwordTitle"></h2>
+        <form id="password-form">
+          <label for="password" data-i18n="passwordLabel"></label>
+          <input type="password" id="password" autocomplete="off" aria-describedby="password-note" required>
+          <p class="field-error" id="password-error" role="alert" data-i18n="passwordWrong" hidden></p>
+          <label class="check"><input type="checkbox" id="show-password"> <span data-i18n="passwordShow"></span></label>
+          <p id="password-note" data-i18n="passwordNote"></p>
+          <div class="dialog-actions">
+            <button type="button" class="button" data-cancel data-i18n="cancel"></button>
+            <button type="submit" class="button button-primary" data-i18n="passwordOpen"></button>
+          </div>
+        </form>
+      </section>
+      <section data-panel="problem" hidden>
+        <h2 id="problem-title" tabindex="-1" aria-describedby="problem-detail"></h2>
+        <p id="problem-detail"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button" data-cancel data-i18n="close"></button>
+          <button type="button" class="button button-primary" data-choose-file data-i18n="chooseAnother"></button>
+        </div>
+      </section>
+    </dialog>
+    <dialog id="ask-dialog" aria-labelledby="ask-title">
+      <h2 id="ask-title" tabindex="-1" aria-describedby="ask-details"></h2>
+      <div id="ask-details"></div>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="ask-cancel"></button>
+        <button type="button" class="button button-primary" id="ask-confirm"></button>
+      </div>
+    </dialog>
+    <footer class="windows-band">
+      <div class="container footer"><span data-i18n="copyright"></span><a href="/licenses.html" data-i18n="licenses"></a></div>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
