@@ -193,7 +193,7 @@ test('production includes asset licenses and CSP-safe markup', async ({ page, re
   await page.goto('/licenses.html');
   const content = await page.locator('main').innerText();
   expect(content).not.toMatch(/GENERAL PUBLIC LICENSE|LIBERATION/i);
-  for (const notice of ['IBM Plex Sans Thai', 'OFL-1.1', 'SIL OPEN FONT LICENSE Version 1.1', 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x, image-plus, layout-grid, image-down, minus)', 'ISC License', 'The MIT License (MIT)', 'Cole Bemis', 'pdfjs-dist 6.5.438', '@cantoo/pdf-lib 2.11.1', 'PDFium Authors', 'Adobe Systems Incorporated', 'qcms']) {
+  for (const notice of ['IBM Plex Sans Thai', 'The Sarabun Project Authors', 'harfbuzzjs 1.6.4', 'OFL-1.1', 'SIL OPEN FONT LICENSE Version 1.1', 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x, image-plus, layout-grid, image-down, minus)', 'ISC License', 'The MIT License (MIT)', 'Cole Bemis', 'pdfjs-dist 6.5.438', '@cantoo/pdf-lib 2.11.1', 'PDFium Authors', 'Adobe Systems Incorporated', 'qcms']) {
     expect(content).toContain(notice);
   }
 });

@@ -25,6 +25,7 @@
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
     "fflate": "0.8.4",
+    "harfbuzzjs": "1.6.4",
     "pdfjs-dist": "6.5.438",
     "sortablejs": "1.15.7"
   }
