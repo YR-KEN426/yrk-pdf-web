@@ -48,4 +48,4 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-languag
 }
 render(readLanguage());
 setupTheme(currentLanguage);
-setupOpenFlow({ translate, onOpen: pdf => workspace.open(pdf) });
+setupOpenFlow({ translate, workspace });

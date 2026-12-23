@@ -1,10 +1,10 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
-/** Saving needs about seven times the file size in memory: 100 MB took 740 MB, near what a phone gives one tab. */
+/** Saving needs about seven times the file size in memory: 100 MB took 740 MB, near what a phone gives one tab. For all open files together. */
 export const maxFileBytes = 100 * 1024 * 1024;
 
 export type ProblemKind =
-  | 'corrupt' | 'unsupported' | 'tooLarge' | 'memory' | 'unreadable' | 'multiple' | 'connection' | 'unknown';
+  | 'corrupt' | 'unsupported' | 'tooLarge' | 'memory' | 'unreadable' | 'connection' | 'unknown';
 
 export class OpenProblem extends Error {
   constructor(readonly kind: ProblemKind, options?: ErrorOptions) {

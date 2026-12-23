@@ -108,10 +108,10 @@ test('opens a file with only an owner password without asking', async ({ page })
 
 test('cancels a password with Escape or the button, then opens another file', async ({ page }) => {
   await choose(page, fixture('aes-256.pdf'));
-  await expect(page.locator('#password')).toHaveAttribute('aria-describedby', 'password-note');
+  await expect(page.locator('#password')).toHaveAttribute('aria-describedby', 'password-file password-note');
   await page.locator('#password').fill('wrong');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#password')).toHaveAttribute('aria-describedby', 'password-error password-note');
+  await expect(page.locator('#password')).toHaveAttribute('aria-describedby', 'password-error password-file password-note');
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
   for (const cancel of [() => page.keyboard.press('Escape'), () => page.getByRole('button', { name: th.cancel }).click()]) {
@@ -152,7 +152,7 @@ test('explains files that cannot open and keeps the open one', async ({ page }, 
   await expect.poll(() => page.workers().length).toBe(1);
 });
 
-test('opens a dropped file and refuses several at once', async ({ page }) => {
+test('opens dropped files, and lets the user cancel several', async ({ page }) => {
   const drop = (count: number) => page.evaluate(({ bytes, count }) => {
     const data = new DataTransfer();
     for (let index = 0; index < count; index++) data.items.add(new File([new Uint8Array(bytes)], 'dropped.pdf'));
@@ -164,7 +164,10 @@ test('opens a dropped file and refuses several at once', async ({ page }) => {
     return [highlighted, drop.defaultPrevented, document.body.classList.contains('dropping')];
   }, { bytes: [...readFileSync(fixture('plain.pdf'))], count });
   expect(await drop(2)).toEqual([true, true, false]);
-  await expect(dialog(page).getByRole('heading', { name: th.multipleTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: th.orderTitle })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#home')).toBeVisible();
+  await expect.poll(() => page.workers().length).toBe(0);
   expect(await drop(1)).toEqual([true, true, false]);
   await expectOpen(page, 'dropped.pdf');
 });

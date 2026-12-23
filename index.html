@@ -74,15 +74,15 @@
         <ul class="tiles">
           <li class="tile tile-merge">
             <svg aria-hidden="true" width="230" height="150" viewBox="0 0 230 150"><g stroke="#7d1515" stroke-width="2"><rect x="8" y="26" width="66" height="92" rx="4" fill="#ffd9d6" transform="rotate(-10 40 72)"/><rect x="48" y="28" width="66" height="92" rx="4" fill="#ffffff" transform="rotate(6 80 74)"/><rect x="152" y="22" width="72" height="104" rx="4" fill="#ffffff"/><path d="M152 56h72M152 91h72"/></g><path d="M124 74h18m-7-7 7 7-7 7" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <div class="tile-copy"><h3 data-i18n="merge"></h3><p><span data-i18n="mergeDescription"></span> <span class="nowrap" data-i18n="mergeOrder"></span></p><small data-i18n="soon"></small></div>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="merge" data-i18n="merge"></button></h3><p><span data-i18n="mergeDescription"></span> <span class="nowrap" data-i18n="mergeOrder"></span></p></div>
           </li>
           <li class="tile tile-blue tile-large">
             <svg aria-hidden="true" width="150" height="92" viewBox="0 0 150 92"><g fill="#ffffff" stroke="#1d3fa8" stroke-width="2"><rect x="4" y="8" width="56" height="76" rx="4"/><rect x="90" y="4" width="56" height="36" rx="4"/><rect x="90" y="52" width="56" height="36" rx="4"/></g><path d="M4 46h72" stroke="#c62828" stroke-width="2.5" stroke-dasharray="6 5"/></svg>
-            <div class="tile-copy"><h3 data-i18n="split"></h3><p data-i18n="splitDescription"></p><small data-i18n="soon"></small></div>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="split" data-i18n="split"></button></h3><p data-i18n="splitDescription"></p></div>
           </li>
           <li class="tile tile-amber tile-large">
             <svg aria-hidden="true" width="170" height="92" viewBox="0 0 170 92"><g fill="#ffffff" stroke="#6b4700" stroke-width="2"><rect x="4" y="14" width="48" height="66" rx="4"/><rect x="118" y="14" width="48" height="66" rx="4"/></g><rect x="58" y="10" width="48" height="66" rx="4" fill="#c62828" stroke="#7d1515" stroke-width="2" transform="rotate(14 82 44)"/></svg>
-            <div class="tile-copy"><h3 data-i18n="organize"></h3><p data-i18n="organizeDescription"></p><small data-i18n="soon"></small></div>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="organize" data-i18n="organize"></button></h3><p data-i18n="organizeDescription"></p></div>
           </li>
           <li class="tile tile-green">
             <svg aria-hidden="true" width="150" height="80" viewBox="0 0 150 80"><rect x="4" y="14" width="66" height="50" rx="5" fill="#1b7f3b"/><path d="M8 60l20-24 14 14 8-7 16 17z" fill="#d9f0e0"/><path d="M78 40h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="100" y="6" width="46" height="66" rx="4" fill="#ffffff" stroke="#115427" stroke-width="2"/></svg>
@@ -132,6 +132,26 @@
         <p class="notice" id="large-image" role="status" data-i18n="largeImage" hidden></p>
         <div class="page-grid" id="page-grid" role="group" data-i18n-label="pagesLabel"></div>
       </div>
+      <div class="toolbar" role="toolbar" data-i18n-label="toolbarLabel">
+        <div class="container toolbar-row">
+          <div class="tool-group">
+            <button type="button" data-page-tool="left"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-i18n="rotateLeft"></span></button>
+            <button type="button" data-page-tool="right"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span data-i18n="rotateRight"></span></button>
+            <button type="button" data-page-tool="earlier"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span data-i18n="moveEarlier"></span></button>
+            <button type="button" data-page-tool="later"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><span data-i18n="moveLater"></span></button>
+            <button type="button" data-page-tool="delete"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span data-i18n="deletePages"></span></button>
+            <button type="button" data-page-tool="keep"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span data-i18n="keepPages"></span></button>
+          </div>
+          <div class="tool-group">
+            <button type="button" id="undo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-i18n="undo"></span></button>
+            <button type="button" id="redo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-i18n="redo"></span></button>
+          </div>
+          <div class="tool-group">
+            <button type="button" data-choose-file="add"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/></svg><span data-i18n="addFiles"></span></button>
+            <button type="button" id="split-file"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg><span data-i18n="splitFile"></span></button>
+          </div>
+        </div>
+      </div>
       <template id="page-template">
         <button type="button" class="page" aria-pressed="false">
           <span class="page-frame">
@@ -143,7 +163,7 @@
         </button>
       </template>
     </main>
-    <input type="file" id="file-input" accept=".pdf,application/pdf" hidden>
+    <input type="file" id="file-input" accept=".pdf,application/pdf" multiple hidden>
     <dialog id="open-dialog">
       <section data-panel="loading" hidden>
         <h2 id="loading-title" tabindex="-1" data-i18n="loading"></h2>
@@ -151,9 +171,10 @@
       </section>
       <section data-panel="password" hidden>
         <h2 id="password-title" data-i18n="passwordTitle"></h2>
+        <p class="dialog-file" id="password-file"></p>
         <form id="password-form">
           <label for="password" data-i18n="passwordLabel"></label>
-          <input type="password" id="password" autocomplete="off" aria-describedby="password-note" required>
+          <input type="password" id="password" autocomplete="off" aria-describedby="password-file password-note" required>
           <p class="field-error" id="password-error" role="alert" data-i18n="passwordWrong" hidden></p>
           <label class="check"><input type="checkbox" id="show-password"> <span data-i18n="passwordShow"></span></label>
           <p id="password-note" data-i18n="passwordNote"></p>
@@ -164,13 +185,42 @@
         </form>
       </section>
       <section data-panel="problem" hidden>
-        <h2 id="problem-title" tabindex="-1" aria-describedby="problem-detail"></h2>
+        <h2 id="problem-title" tabindex="-1" aria-describedby="problem-file problem-detail"></h2>
+        <p class="dialog-file" id="problem-file" hidden></p>
         <p id="problem-detail"></p>
         <div class="dialog-actions">
           <button type="button" class="button" data-cancel data-i18n="close"></button>
           <button type="button" class="button button-primary" data-choose-file data-i18n="chooseAnother"></button>
         </div>
       </section>
+    </dialog>
+    <dialog id="order-dialog" aria-labelledby="order-title">
+      <h2 id="order-title" tabindex="-1" aria-describedby="order-note" data-i18n="orderTitle"></h2>
+      <p id="order-note" data-i18n="orderNote"></p>
+      <ol class="file-list" id="file-list"></ol>
+      <p class="visually-hidden" id="order-status" role="status"></p>
+      <template id="file-template">
+        <li><span class="file-row"><span class="file-title"></span><span class="file-pages"></span></span><button type="button" class="icon-button" data-move="-1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button><button type="button" class="icon-button" data-move="1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button><button type="button" class="icon-button" data-remove><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></li>
+      </template>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="order-cancel" data-i18n="cancel"></button>
+        <button type="button" class="button button-primary" id="order-confirm" data-i18n="orderConfirm"></button>
+      </div>
+    </dialog>
+    <dialog id="split-dialog" aria-labelledby="split-title">
+      <h2 id="split-title" data-i18n="split"></h2>
+      <form id="split-form" novalidate>
+        <label class="check"><input type="radio" name="split-by" id="split-by-ranges" value="ranges" checked> <span id="split-ranges-label" data-i18n="splitRanges"></span></label>
+        <input type="text" id="split-ranges" autocomplete="off" inputmode="text" aria-labelledby="split-ranges-label" aria-describedby="split-help split-result">
+        <p id="split-help" data-i18n="splitHelp"></p>
+        <label class="check"><input type="radio" name="split-by" id="split-by-size" value="size"> <span id="split-size-label" data-i18n="splitSize"></span></label>
+        <input type="number" id="split-size" min="1" step="1" value="1" inputmode="numeric" aria-labelledby="split-size-label" aria-describedby="split-result">
+        <p class="split-result" id="split-result" role="status"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button" id="split-cancel" data-i18n="cancel"></button>
+          <button type="submit" class="button button-primary" id="split-confirm" data-i18n="splitConfirm"></button>
+        </div>
+      </form>
     </dialog>
     <dialog id="ask-dialog" aria-labelledby="ask-title">
       <h2 id="ask-title" tabindex="-1" aria-describedby="ask-details"></h2>

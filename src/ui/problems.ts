@@ -7,7 +7,6 @@ export const problems: Record<ProblemKind, [title: TranslationKey, detail: Trans
   tooLarge: ['tooLargeTitle', 'tooLargeDetail'],
   memory: ['memoryTitle', 'memoryDetail'],
   unreadable: ['unreadableTitle', 'unreadableDetail'],
-  multiple: ['multipleTitle', 'multipleDetail'],
   connection: ['connectionTitle', 'connectionDetail'],
   unknown: ['unknownTitle', 'unknownDetail'],
 };

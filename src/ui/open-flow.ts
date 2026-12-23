@@ -1,6 +1,11 @@
 import type { TranslationKey } from '../i18n';
-import { OpenProblem, openPdf, type OpenedPdf } from '../pdf/open';
+import { OpenProblem, maxFileBytes, openPdf, type OpenedPdf } from '../pdf/open';
+import { orderFiles } from './order-files';
 import { problems } from './problems';
+import type { Tool, Workspace } from './workspace';
+
+/** What the chosen files are for: a tool, or more pages for the work that is open. */
+type Purpose = Tool | 'add' | undefined;
 
 function find<T extends Element>(selector: string): T {
   return document.querySelector<T>(selector)!;
@@ -8,11 +13,11 @@ function find<T extends Element>(selector: string): T {
 
 export interface OpenFlowOptions {
   translate(key: TranslationKey): string;
-  onOpen(pdf: OpenedPdf): Promise<void>;
+  workspace: Workspace;
 }
 
 /** File picking, drag and drop, and the loading, password and problem dialog. An open file stays open if the next one fails. */
-export function setupOpenFlow({ translate, onOpen }: OpenFlowOptions): void {
+export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
   const input = find<HTMLInputElement>('#file-input');
   const dialog = find<HTMLDialogElement>('#open-dialog');
   const form = find<HTMLFormElement>('#password-form');
@@ -21,6 +26,9 @@ export function setupOpenFlow({ translate, onOpen }: OpenFlowOptions): void {
   const wrong = find<HTMLElement>('#password-error');
   const title = find<HTMLElement>('#problem-title');
   const detail = find<HTMLElement>('#problem-detail');
+  const passwordFile = find<HTMLElement>('#password-file');
+  const problemFile = find<HTMLElement>('#problem-file');
+  let purpose: Purpose;
   let opening: AbortController | undefined;
   let answer: ((value: string | undefined) => void) | undefined;
 
@@ -49,7 +57,7 @@ export function setupOpenFlow({ translate, onOpen }: OpenFlowOptions): void {
     clearPassword();
     wrong.hidden = !wrongPassword;
     password.setAttribute('aria-invalid', String(wrongPassword));
-    password.setAttribute('aria-describedby', wrongPassword ? 'password-error password-note' : 'password-note');
+    password.setAttribute('aria-describedby', wrongPassword ? 'password-error password-file password-note' : 'password-file password-note');
     show('password');
     return new Promise(resolve => { answer = resolve; });
   }
@@ -68,32 +76,60 @@ export function setupOpenFlow({ translate, onOpen }: OpenFlowOptions): void {
   }
 
   /** A file being opened, or a warning waiting for an answer, comes first. */
-  const busy = (): boolean => opening !== undefined || find<HTMLDialogElement>('#ask-dialog').open;
+  const busy = (): boolean => opening !== undefined || ['#ask-dialog', '#order-dialog', '#split-dialog'].some(id => find<HTMLDialogElement>(id).open);
 
-  async function open(files: File[]): Promise<void> {
+  async function open(files: File[], purpose: Purpose): Promise<void> {
     if (busy() || !files.length) return;
     const controller = opening = new AbortController();
+    let pdfs: OpenedPdf[] = [];
+    let current: File | undefined;
     try {
-      if (files.length > 1) throw new OpenProblem('multiple');
       show('loading');
-      const pdf = await openPdf(files[0]!, { askPassword, signal: controller.signal });
-      if (controller.signal.aborted) void pdf?.close();
-      if (!pdf || controller.signal.aborted) return;
+      const size = files.reduce((sum, file) => sum + file.size, purpose === 'add' ? workspace.size : 0);
+      if (size > maxFileBytes) throw new OpenProblem('tooLarge');
+      for (const file of files) {
+        current = file;
+        passwordFile.textContent = file.name;
+        const pdf = await openPdf(file, { askPassword, signal: controller.signal });
+        if (pdf) pdfs.push(pdf);
+        if (!pdf || controller.signal.aborted) return;
+        show('loading');
+      }
       dialog.close();
-      await onOpen(pdf);
+      if (pdfs.length > 1) {
+        const all = pdfs;
+        const ordered = await orderFiles(all, translate);
+        pdfs = all.filter(pdf => !ordered?.includes(pdf)); // What is left over is closed below.
+        if (!ordered) return;
+        await use(ordered, purpose);
+        return;
+      }
+      const opened = pdfs;
+      pdfs = [];
+      await use(opened, purpose);
     } catch (error) {
       if (controller.signal.aborted) return;
       const [titleKey, detailKey] = problems[error instanceof OpenProblem ? error.kind : 'unknown'];
       setText(title, titleKey);
       setText(detail, detailKey);
+      problemFile.hidden = files.length === 1 || !current;
+      problemFile.textContent = current?.name ?? '';
       show('problem');
     } finally {
+      for (const pdf of pdfs) void pdf.close();
       if (opening === controller) opening = undefined;
     }
   }
 
-  for (const button of document.querySelectorAll('[data-choose-file]')) {
+  async function use(pdfs: OpenedPdf[], purpose: Purpose): Promise<void> {
+    if (purpose === 'add') workspace.add(pdfs);
+    else await workspace.open(pdfs, purpose);
+  }
+
+  for (const button of document.querySelectorAll<HTMLElement>('[data-choose-file]')) {
     button.addEventListener('click', () => {
+      // "Choose another" after a problem goes on with what the user was doing.
+      if (!dialog.contains(button)) purpose = button.dataset.chooseFile as Purpose || undefined;
       if (dialog.open) dialog.close();
       input.click();
     });
@@ -101,7 +137,7 @@ export function setupOpenFlow({ translate, onOpen }: OpenFlowOptions): void {
   input.addEventListener('change', () => {
     const files = [...input.files ?? []];
     input.value = ''; // Choosing the same file again must fire another change.
-    void open(files);
+    void open(files, purpose);
   });
 
   form.addEventListener('submit', event => {
@@ -132,6 +168,8 @@ export function setupOpenFlow({ translate, onOpen }: OpenFlowOptions): void {
     if (!hasFiles(event)) return;
     event.preventDefault();
     highlight(false);
-    void open([...event.dataTransfer!.files]);
+    // Dropped next to open pages, files join them. Nothing is lost that way, and undo takes them out again.
+    purpose = document.body.classList.contains('working') ? 'add' : undefined;
+    void open([...event.dataTransfer!.files], purpose);
   });
 }
