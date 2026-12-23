@@ -303,3 +303,38 @@ test('puts the same size on paper on pages with other units', async ({ page }) =
   });
   expect(first! / second!).toBeCloseTo(2, 3);
 });
+
+test('leaves nothing in the browser but the language and the theme', async ({ page, context }) => {
+  await choose(page, await pdf('A', 3), await picture(page, 'secret-name.png', 40, 20));
+  await page.locator('#order-confirm').click();
+  await expect(cells(page)).toHaveCount(4);
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.locator('#theme-button').click();
+  await tool(page, en.placeContent).click();
+  await page.getByRole('button', { name: en.symbolCheck }).click();
+  await page.locator('#place-confirm').click();
+  for (const [name, dialog] of [[en.makeSheets, '#sheets-dialog'], [en.exportImages, '#images-dialog']] as const) {
+    await tool(page, name).click();
+    const download = page.waitForEvent('download');
+    await page.locator(`${dialog} [type="submit"]`).click();
+    await download;
+  }
+  await tool(page, en.splitFile).click();
+  await page.locator('#split-ranges').fill('1-2, 3');
+  const split = page.waitForEvent('download');
+  await page.locator('#split-dialog [type="submit"]').click();
+  await split;
+  const saved = page.waitForEvent('download');
+  await page.locator('#save-file').click();
+  await saved;
+  const kept = await page.evaluate(async () => ({
+    local: Object.keys(localStorage).sort(), session: sessionStorage.length, cookie: document.cookie,
+    databases: await indexedDB.databases?.().then(all => all.length) ?? 0,
+    caches: 'caches' in window ? (await caches.keys()).length : 0,
+    workers: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
+  }));
+  expect(kept).toEqual({ local: ['language', 'theme'], session: 0, cookie: '', databases: 0, caches: 0, workers: 0 });
+  expect(await context.cookies()).toEqual([]);
+  expect(page.url()).toMatch(/^http:\/\/127\.0\.0\.1:4173\/#?$/);
+  expect(await page.title()).toBe(en.title);
+});

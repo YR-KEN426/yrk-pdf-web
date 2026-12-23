@@ -2,14 +2,15 @@
 <html lang="th">
   <head>
     <meta charset="UTF-8">
-    <meta name="robots" content="noindex">
+    <meta name="description" content="รวม แยก จัดหน้า และแปลง PDF ในเบราว์เซอร์ ไม่ต้องสมัคร ไฟล์ไม่ถูกอัปโหลด Merge, split, organize and convert PDFs in your browser. Files are not uploaded.">
+    <link rel="canonical" href="https://pdfweb.yrklab.com/">
     <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
-    <title>YRK PDF Web</title>
+    <title>YRK PDF Web — รวม แยก และแปลง PDF ในเบราว์เซอร์</title>
     <link rel="preload" href="/src/assets/fonts/IBMPlexSansThai-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/src/assets/fonts/IBMPlexSansThai-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="/theme.js"></script>
+    <script src="/theme.js" data-languages></script>
   </head>
   <body>
     <header class="hero-band">
@@ -41,6 +42,7 @@
               <span data-i18n="chooseFiles"></span>
             </button>
             <span class="drop-hint" data-i18n="dropHint"></span>
+            <a class="how-files" href="/privacy/" data-privacy data-i18n="howFiles"></a>
           </div>
           <div class="hero-art">
             <svg role="img" data-i18n-label="quotationLabel" viewBox="0 0 560 480">
@@ -59,11 +61,8 @@
                 <path d="M70 136h284M70 166h284" stroke="#d5dae2"/>
                 <text x="70" y="198" font-size="16" font-weight="700" fill="#0e1116" data-i18n="total"></text><text x="354" y="198" font-size="16" font-weight="700" text-anchor="end" fill="#0e1116" data-i18n="totalPrice"></text>
                 <text x="354" y="222" font-size="13" text-anchor="end" fill="#4a5160" data-i18n="totalWords"></text>
-                <path d="M214 366c14-44 34-58 30-24-3 24-18 36-12 14 8-28 26-32 24-10s12 12 20-6 12 14 24 4 20-10 44-14" fill="none" stroke="#1d3fa8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M206 386h148" stroke="#8a919e"/>
-                <g transform="rotate(-9 168 300)">
-                  <rect x="66" y="256" width="212" height="76" rx="9" fill="none" stroke="#c62828" stroke-width="5"/><rect x="74" y="264" width="196" height="60" rx="5" fill="none" stroke="#c62828" stroke-width="1.5"/>
-                  <text x="172" y="305" font-size="29" font-weight="700" text-anchor="middle" fill="#c62828" data-i18n="stamp"></text>
-                </g>
+                <!-- The stamp and the signature come back with their tools (steps 8 and 9). -->
+                <path d="M196 330l44 46 92-110" fill="none" stroke="#143dbf" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
               </g>
             </svg>
           </div>
@@ -294,7 +293,7 @@
       </div>
     </dialog>
     <footer class="windows-band">
-      <div class="container footer"><span data-i18n="copyright"></span><a href="/licenses.html" data-i18n="licenses"></a></div>
+      <div class="container footer"><span data-i18n="copyright"></span><a href="mailto:support@yrklab.com?subject=YRK%20PDF%20Web" data-i18n="report"></a><a href="/privacy/" data-privacy data-i18n="privacy"></a><a href="/licenses.html" data-i18n="licenses"></a></div>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

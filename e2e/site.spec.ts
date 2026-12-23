@@ -19,14 +19,14 @@ test('production pages load without external requests or policy violations', asy
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(th.headline + th.headlineEnd);
   await expect(page.getByText(th.name, { exact: true })).toBeVisible();
-  for (const path of ['/', '/licenses.html']) {
+  for (const path of ['/', '/privacy/', '/en/privacy/', '/licenses.html']) {
     await page.goto(path);
     expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).toBe(CSP);
     expect(await page.locator('head').evaluate(head => {
       const children = [...head.children];
       return children[0]?.matches('meta[charset]') && children[1]?.matches('meta[http-equiv="Content-Security-Policy"]');
     })).toBe(true);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(path === '/licenses.html' ? 1 : 0);
   }
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
@@ -258,4 +258,33 @@ test('theme works without storage', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: th.useLight }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('every page links to the privacy policy in both languages', async ({ page, request }) => {
+  await page.goto('/');
+  for (const [language, text, address, title] of [['TH', th, '/privacy/', th.privacy], ['EN', en, '/en/privacy/', en.privacy]] as const) {
+    await page.getByRole('button', { name: language, exact: true }).click();
+    for (const name of [text.howFiles, text.privacy]) await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', address);
+    await page.getByRole('link', { name: text.howFiles, exact: true }).click();
+    await expect(page).toHaveURL(address);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.goBack();
+  }
+  for (const path of ['/', '/privacy/', '/en/privacy/', '/licenses.html']) {
+    await page.goto(path);
+    const links = await page.locator('a[href^="/"]').evaluateAll(all => all.map(link => link.getAttribute('href')!));
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect((await request.get(link)).status(), link).toBe(200);
+  }
+});
+
+test('privacy pages fit a small phone and follow the theme', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const path of ['/privacy/', '/en/privacy/']) {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
 });

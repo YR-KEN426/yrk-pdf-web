@@ -140,6 +140,20 @@ section.windows-band { border-top: 1px solid var(--windows-border); }
 .footer { padding-block: 18px 28px; border-top: 1px solid #313740; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-size: 15px; color: #c3c9d2; }
 .footer span { margin-right: auto; }
 .footer a { display: inline-flex; align-items: center; min-height: 44px; }
+[data-waiting] body { visibility: hidden; }
+.how-files { display: inline-flex; align-items: center; min-height: 44px; }
+a.brand { min-height: 44px; text-decoration: none; }
+.page-header { padding-block: 10px; }
+.page-header .navigation { width: auto; margin-left: auto; }
+.article { max-width: 760px; padding-block: 24px 56px; line-height: 1.7; }
+.article h1 { margin: 0 0 6px; font-size: clamp(28px, 6vw, 40px); line-height: 1.3; text-wrap: balance; }
+.article h2 { margin: 34px 0 8px; font-size: 22px; line-height: 1.4; }
+.article ul { margin: 0; padding-left: 22px; }
+.article li { margin-block: 6px; }
+.article a { overflow-wrap: anywhere; }
+.article .updated { margin: 0 0 20px; color: var(--muted); }
+.article .summary { padding: 18px 22px; border-radius: 16px; background: var(--hero); }
+.article .summary h2 { margin-top: 0; }
 .footer a:hover { color: #ff8a80; }
 
 .cta, .drop-hint { vertical-align: middle; }

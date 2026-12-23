@@ -121,7 +121,7 @@ export function licensesPlugin(): Plugin {
   <main>
     <h1>ใบอนุญาตของส่วนประกอบ <span lang="en">/ Component licenses</span></h1>
     ${body}
-    <a href="/">YRK PDF Web</a>
+    <p><a href="/">YRK PDF Web</a> · <a href="/privacy/">นโยบายความเป็นส่วนตัว</a> · <a href="/en/privacy/" lang="en">Privacy policy</a></p>
   </main>
 </body>
 </html>`,

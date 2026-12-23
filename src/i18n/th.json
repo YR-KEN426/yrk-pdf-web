@@ -1,7 +1,7 @@
 {
   "mark": "Y",
   "name": "YRK PDF Web",
-  "status": "กำลังพัฒนา",
+  "status": "รุ่นทดลอง",
   "tools": "เครื่องมือ",
   "windows": "โปรแกรม Windows",
   "th": "TH",
@@ -14,7 +14,7 @@
   "noSignup": "ไม่ต้องสมัคร",
   "noUpload": "ไฟล์ไม่ถูกอัปโหลด",
   "chooseFiles": "เลือกไฟล์",
-  "quotationLabel": "ใบเสนอราคาตัวอย่างที่ประทับตราสำเนาถูกต้องและเซ็นชื่อแล้ว",
+  "quotationLabel": "ใบเสนอราคาตัวอย่างที่ใส่เครื่องหมายถูก",
   "quotation": "ใบเสนอราคา",
   "sample": "ตัวอย่าง",
   "designWork": "งานออกแบบ",
@@ -24,7 +24,6 @@
   "total": "รวม",
   "totalPrice": "1,250.00",
   "totalWords": "หนึ่งพันสองร้อยห้าสิบบาทถ้วน",
-  "stamp": "สำเนาถูกต้อง",
   "toolsHeading": "จะทำอะไรกับไฟล์",
   "merge": "รวม PDF",
   "mergeDescription": "ต่อหลายไฟล์เป็นไฟล์เดียว",
@@ -197,5 +196,8 @@
   "placeConfirm": "ใส่ในหน้า",
   "pictureUnreadable": "เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG",
   "picturesTitle": "ทำรูปเป็น PDF",
-  "title": "YRK PDF Web — กำลังพัฒนา"
+  "privacy": "นโยบายความเป็นส่วนตัว",
+  "howFiles": "ดูว่าเราดูแลไฟล์อย่างไร",
+  "report": "แจ้งปัญหา",
+  "title": "YRK PDF Web — รวม แยก และแปลง PDF ในเบราว์เซอร์"
 }

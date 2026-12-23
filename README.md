@@ -2,11 +2,11 @@
 
 ทำงาน PDF ในเบราว์เซอร์ ไฟล์ไม่ถูกอัปโหลด
 
-กำลังพัฒนา ยังไม่เปิดให้ใช้งาน ใช้ Node.js 24 ขึ้นไป
+รุ่นทดลอง ใช้ได้ที่ [pdfweb.yrklab.com](https://pdfweb.yrklab.com) การพัฒนาใช้ Node.js 24 ขึ้นไป
 
 Work with PDFs in your browser. Files are not uploaded.
 
-In development. Not available yet. Requires Node.js 24 or later.
+Beta, available at [pdfweb.yrklab.com](https://pdfweb.yrklab.com). Development requires Node.js 24 or later.
 
 ## การสร้างและทดสอบ / Build and test
 

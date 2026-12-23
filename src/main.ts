@@ -32,6 +32,7 @@ function render(language: Language): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-language]')) {
     button.setAttribute('aria-pressed', String(button.dataset.language === language));
   }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-privacy]')) link.href = language === 'en' ? '/en/privacy/' : '/privacy/';
   workspace.refresh();
 }
 

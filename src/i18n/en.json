@@ -1,7 +1,7 @@
 {
   "mark": "Y",
   "name": "YRK PDF Web",
-  "status": "In development",
+  "status": "Beta",
   "tools": "Tools",
   "windows": "Windows program",
   "th": "TH",
@@ -14,7 +14,7 @@
   "noSignup": "No sign-up.",
   "noUpload": "Files are not uploaded.",
   "chooseFiles": "Choose files",
-  "quotationLabel": "Sample quotation with a true copy stamp and signature",
+  "quotationLabel": "Sample quotation with a check mark on it",
   "quotation": "Quotation",
   "sample": "Sample",
   "designWork": "Design work",
@@ -24,7 +24,6 @@
   "total": "Total",
   "totalPrice": "1,250.00",
   "totalWords": "One thousand two hundred fifty baht only",
-  "stamp": "TRUE COPY",
   "toolsHeading": "What would you like to do?",
   "merge": "Merge PDFs",
   "mergeDescription": "Combine multiple files.",
@@ -197,5 +196,8 @@
   "placeConfirm": "Add to the page",
   "pictureUnreadable": "This image cannot be opened. Try a JPEG or PNG file.",
   "picturesTitle": "Make a PDF from images",
-  "title": "YRK PDF Web — In development"
+  "privacy": "Privacy policy",
+  "howFiles": "How we handle your files",
+  "report": "Report a problem",
+  "title": "YRK PDF Web — Merge, split and convert PDFs in your browser"
 }
