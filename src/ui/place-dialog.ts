@@ -96,6 +96,8 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
   let current: Item | undefined;
   let viewport: PageViewport | undefined;
   let edited = false;
+  /** What the user is dragging, and whether that is by its handle. */
+  const dragged = new Map<Item, boolean>();
   /** The tools for text take room on the screen. */
   let textRoom = start === 'text' || start === 'amount' || entry.overlays.some(({ content }) => 'lines' in content);
   /** Pictures and fonts still being read. Confirming now would leave them out. */
@@ -175,6 +177,17 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
     element.style.height = `${height}px`;
     element.style.left = `${item.x - width / 2}px`;
     element.style.top = `${item.y - height / 2}px`;
+    // The handle stays under the pointer: it takes its new place once the user lets go.
+    if (dragged.get(item)) return;
+    // How far the handle reaches in. On something small it would cover all of it, and leave nothing to move it by.
+    const grip = Math.min(14, Math.max(width, height) / 4);
+    element.style.setProperty('--grip', `${grip}px`);
+    // The page cuts off what is outside it: there the handle goes to the other side. The width of a text only follows its right side.
+    const out = 28 - grip;
+    const [outRight, outBottom] = [item.x + width / 2 + out > viewport!.width, item.y + height / 2 + out > viewport!.height];
+    const canTurn = !('lines' in item.content);
+    element.classList.toggle('handle-left', canTurn && outRight && item.x - width / 2 - out >= 0);
+    element.classList.toggle('handle-top', canTurn && outBottom && item.y - height / 2 - out >= 0);
   }
 
   function resize(item: Item, factor: number): void {
@@ -209,6 +222,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
     if (!item.added || !isBlank(item)) edited = true;
     const index = items.indexOf(item);
     items.splice(index, 1);
+    dragged.delete(item);
     item.element.remove();
     const next = items[Math.min(index, items.length - 1)];
     select(next);
@@ -236,14 +250,17 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
 
     element.addEventListener('focus', () => select(item), { signal });
     element.addEventListener('pointerdown', event => {
-      if (event.button) return;
+      if (event.button || dragged.has(item)) return; // One finger at a time on each thing.
       event.preventDefault();
       element.focus({ preventScroll: true });
       element.setPointerCapture(event.pointerId);
       const start = { x: event.clientX, y: event.clientY, itemX: item.x, itemY: item.y, width: item.width };
       const sizing = event.target === handle;
-      const middle = stage.getBoundingClientRect();
-      const distance = (at: PointerEvent): number => Math.max(1, Math.hypot(at.clientX - middle.left - item.x, at.clientY - middle.top - item.y));
+      dragged.set(item, sizing);
+      // The corner follows the pointer, wherever on the handle that is.
+      const cornerX = element.offsetWidth / (element.classList.contains('handle-left') ? -2 : 2);
+      const cornerY = element.offsetHeight / (element.classList.contains('handle-top') ? -2 : 2);
+      const distance = (at: PointerEvent): number => Math.max(1, Math.hypot(cornerX + at.clientX - start.x, cornerY + at.clientY - start.y));
       let before = distance(event);
       const drag = new AbortController();
       element.addEventListener('pointermove', move => {
@@ -261,7 +278,12 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
           settle(item);
         }
       }, { signal: drag.signal });
-      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) element.addEventListener(end, () => drag.abort(), { signal: drag.signal });
+      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) element.addEventListener(end, ({ pointerId }) => {
+        if (pointerId !== event.pointerId) return; // Another finger.
+        drag.abort();
+        dragged.delete(item);
+        settle(item);
+      }, { signal: drag.signal });
     }, { signal });
     element.addEventListener('keydown', event => {
       if (event.ctrlKey || event.altKey || event.metaKey) return;

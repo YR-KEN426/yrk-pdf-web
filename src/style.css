@@ -256,9 +256,16 @@ dialog .swatch { position: relative; display: grid; place-items: center; width: 
 .placed { position: absolute; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
 .placed canvas { display: block; width: 100%; height: 100%; }
 .placed.current, .placed:focus-visible { outline: 2px solid #1764c0; outline-offset: 2px; }
-.placed-handle { position: absolute; right: -14px; bottom: -14px; display: none; width: 28px; height: 28px; cursor: nwse-resize; }
+/* Something small is easier to take hold of once it is chosen. This extra room lies below everything else on the page. */
+#place-stage { isolation: isolate; }
+#place-stage > canvas { pointer-events: none; }
+.placed.current::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--grip) - 14px) * 0.6); }
+.placed-handle { position: absolute; right: calc(var(--grip) - 28px); bottom: calc(var(--grip) - 28px); display: none; width: 28px; height: 28px; cursor: nwse-resize; }
 .placed-handle::after { content: ''; position: absolute; inset: 7px; border: 2px solid #fff; border-radius: 50%; background: #1764c0; }
 .placed.current .placed-handle { display: block; }
+.handle-left .placed-handle { right: auto; left: calc(var(--grip) - 28px); cursor: nesw-resize; }
+.handle-top .placed-handle { bottom: auto; top: calc(var(--grip) - 28px); cursor: nesw-resize; }
+.handle-left.handle-top .placed-handle { cursor: nwse-resize; }
 .placed.text { outline: 1px dashed #1764c0; }
 .placed.text.current, .placed.text:focus-visible { outline: 2px solid #1764c0; }
 .placed.text .placed-handle { cursor: ew-resize; }

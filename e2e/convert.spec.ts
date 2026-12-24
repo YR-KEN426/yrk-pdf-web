@@ -356,3 +356,165 @@ test('leaves nothing in the browser but the language and the theme', async ({ pa
   expect(page.url()).toMatch(/^http:\/\/127\.0\.0\.1:4173\/#?$/);
   expect(await page.title()).toBe(en.title);
 });
+
+test('moves a small symbol from anywhere on it, and sizes it by its corner', async ({ page }) => {
+  const document = await PDFDocument.create();
+  document.addPage([595, 842]);
+  await choose(page, { name: 'A4.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await document.save()) });
+  const symbol = page.locator('.placed');
+  const box = async () => (await symbol.boundingBox())!;
+  const drag = async (x: number, y: number, right: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + right, y + 20, { steps: 5 });
+    await page.mouse.up();
+  };
+  for (const size of [{ width: 1366, height: 850 }, { width: 390, height: 800 }]) {
+    await page.setViewportSize(size);
+    await tool(page, th.placeContent).click();
+    await page.locator('[data-symbol="check"]').click();
+    expect((await box()).width).toBeLessThan(20);
+    // Also from just outside it.
+    for (const [part, right] of [[-0.2, 30], [0.1, -30], [0.5, 30], [0.6, -30]] as const) {
+      const from = await box();
+      await drag(from.x + from.width * part, from.y + from.height * part, right);
+      const to = await box();
+      expect([to.x - from.x, to.y - from.y, to.width].map(Math.round)).toEqual([right, 20, Math.round(from.width)]);
+    }
+    const before = await box();
+    const handle = (await symbol.locator('.placed-handle').boundingBox())!;
+    const [x, y] = [handle.x + handle.width / 2, handle.y + handle.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y + 30, { steps: 5 });
+    // The handle stays under the pointer. A part of a pixel at the start counts several times at the end.
+    const held = (await symbol.locator('.placed-handle').boundingBox())!;
+    expect(Math.abs(held.x - handle.x - 30)).toBeLessThan(5);
+    expect(Math.abs(held.y - handle.y - 30)).toBeLessThan(5);
+    await page.mouse.up();
+    const after = await box();
+    expect(Math.abs(after.width - before.width - 60)).toBeLessThan(10);
+    // From the edge of the handle it does not shrink on the way out.
+    await page.mouse.move(after.x + after.width - 12, after.y + after.height - 12);
+    await page.mouse.down();
+    await page.mouse.move(after.x + after.width - 10, after.y + after.height - 10);
+    await page.mouse.up();
+    expect((await box()).width).toBeGreaterThan(after.width);
+    // Large enough now: the handle is on the corner itself.
+    const rest = (await symbol.locator('.placed-handle').boundingBox())!;
+    expect(Math.abs(rest.x + rest.width / 2 - (await box()).x - (await box()).width)).toBeLessThan(2);
+    await page.locator('#place-cancel').click();
+    await page.locator('#ask-confirm').click();
+    await expect(page.locator('#place-dialog')).toBeHidden();
+  }
+});
+
+test('keeps the handle of a small symbol in reach at the edge, and its neighbor free', async ({ page }) => {
+  await choose(page, await pdf('A', 1));
+  await tool(page, th.placeContent).click();
+  await page.locator('[data-symbol="check"]').click();
+  await page.locator('[data-symbol="cross"]').click();
+  const [first, second] = [page.locator('.placed').first(), page.locator('.placed').nth(1)];
+  const box = async (item = second) => (await item.boundingBox())!;
+  // The second one is chosen, and lies partly over the first.
+  const [one, two] = [await box(first), await box()];
+  await page.mouse.move(two.x - 3, two.y - 3);
+  await page.mouse.down();
+  await page.mouse.move(two.x - 33, two.y - 3, { steps: 5 });
+  await page.mouse.up();
+  expect([Math.round((await box(first)).x - one.x), Math.round((await box()).x - two.x)]).toEqual([-30, 0]);
+  await second.focus();
+  for (const key of ['ArrowRight', 'ArrowDown']) for (let count = 0; count < 120; count++) await page.keyboard.press(key);
+  const stage = (await page.locator('#place-stage').boundingBox())!;
+  await second.locator('.placed-handle').scrollIntoViewIfNeeded();
+  const handle = (await second.locator('.placed-handle').boundingBox())!;
+  const [x, y] = [handle.x + handle.width / 2, handle.y + handle.height / 2];
+  const now = (await page.locator('#place-stage').boundingBox())!;
+  expect(handle.x + handle.width).toBeLessThanOrEqual(now.x + stage.width + 1);
+  expect(handle.y + handle.height).toBeLessThanOrEqual(now.y + stage.height + 1);
+  const before = await box();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 20, y - 20, { steps: 5 });
+  await page.mouse.up();
+  expect((await box()).width).toBeGreaterThan(before.width * 1.5);
+});
+
+test('sizes two things with two fingers, and each handle keeps its place until its own finger lifts', async ({ browser, baseURL, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium lets a test send real touches.');
+  const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 800, height: 800 }, locale: 'th-TH' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const document = await PDFDocument.create();
+  document.addPage([595, 842]);
+  await choose(page, { name: 'A4.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await document.save()) });
+  await tool(page, th.placeContent).click();
+  await page.locator('[data-symbol="check"]').click();
+  for (let count = 0; count < 10; count++) await page.keyboard.press('ArrowLeft');
+  await page.locator('[data-symbol="cross"]').click();
+  const [first, second] = [page.locator('.placed').first(), page.locator('.placed').nth(1)];
+  const middle = async (item: typeof first) => {
+    const box = (await item.locator('.placed-handle').boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const grip = (item: typeof first) => item.evaluate((element: HTMLElement) => element.style.getPropertyValue('--grip'));
+  const client = await context.newCDPSession(page);
+  const touch = (type: string, ...points: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: points });
+  await first.focus();
+  const one = { ...await middle(first), id: 1 };
+  await touch('touchStart', one);
+  // The handle of the second shows once it is chosen, which a finger on it does.
+  await second.focus();
+  const two = { ...await middle(second), id: 2 };
+  await touch('touchStart', one, two);
+  const start = await grip(second);
+  await touch('touchMove', { ...one, x: one.x + 10, y: one.y + 10 }, { ...two, x: two.x + 10, y: two.y + 10 });
+  await touch('touchEnd', { ...one, x: one.x + 10, y: one.y + 10 });
+  await expect.poll(() => grip(first)).not.toBe('4px');
+  const width = async () => (await second.boundingBox())!.width;
+  const before = await width();
+  await touch('touchMove', { ...two, x: two.x + 25, y: two.y + 25 });
+  await expect.poll(width).toBeGreaterThan(before + 10); // The move has arrived.
+  expect(await grip(second)).toBe(start);
+  await touch('touchEnd');
+  await expect.poll(() => grip(second)).not.toBe(start);
+  await context.close();
+});
+
+test('grows a small symbol pulled by its very corner, and a second finger on it changes nothing', async ({ browser, baseURL, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium lets a test send real touches.');
+  const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 800, height: 800 }, locale: 'th-TH' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const document = await PDFDocument.create();
+  document.addPage([595, 842]);
+  await choose(page, { name: 'A4.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await document.save()) });
+  await tool(page, th.placeContent).click();
+  await page.locator('[data-symbol="check"]').click();
+  const symbol = page.locator('.placed');
+  const box = async () => (await symbol.boundingBox())!;
+  const grip = () => symbol.evaluate((element: HTMLElement) => element.style.getPropertyValue('--grip'));
+  const old = await box();
+  const corner = { x: old.x + old.width - 1, y: old.y + old.height - 1 };
+  await page.mouse.move(corner.x, corner.y);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + 2, corner.y + 2);
+  await page.mouse.up();
+  const small = await box();
+  expect(small.width).toBeGreaterThan(old.width + 2);
+  expect(small.width).toBeLessThan(old.width + 6);
+  const handle = (await symbol.locator('.placed-handle').boundingBox())!;
+  const [one, two] = [{ x: handle.x + 10, y: handle.y + 10, id: 1 }, { x: handle.x + 20, y: handle.y + 20, id: 2 }];
+  const client = await context.newCDPSession(page);
+  const touch = (type: string, ...points: { x: number; y: number; id: number }[]) => client.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: points });
+  const start = await grip();
+  await touch('touchStart', one);
+  await touch('touchStart', one, two);
+  await touch('touchEnd', two);
+  await touch('touchMove', { ...one, x: one.x + 20, y: one.y + 20 });
+  await expect.poll(async () => (await box()).width).toBeGreaterThan(small.width + 30);
+  expect(await grip()).toBe(start);
+  await touch('touchEnd');
+  await expect.poll(grip).not.toBe(start);
+  await context.close();
+});
