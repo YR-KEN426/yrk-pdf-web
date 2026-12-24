@@ -1,6 +1,7 @@
 import type { PDFDict, PDFDocument } from '@cantoo/pdf-lib';
 import { layText, naturalWidth, type Fonts } from '../thai/text-box';
 import { assemble } from './assemble';
+import { contentOf } from './kept';
 import { number } from './matrix';
 import { asDict, asItems, key, toArray } from './objects';
 import { OpenProblem, openPdf, type OpenedPdf } from './open';
@@ -108,7 +109,7 @@ export function withoutLines({ content, operators, glyphs }: PageText, lines: re
 /** Opens a file for changing its text. The page tree is flat after this. */
 async function load(pdf: OpenedPdf): Promise<PDFDocument> {
   const metadata = await Promise.race([pdf.document.getMetadata(), pdf.workerFailed]);
-  const { document } = await loadEditable(new Uint8Array(await pdf.file.arrayBuffer()), pdf.password, metadata.info as Record<string, unknown>);
+  const { document } = await loadEditable(new Uint8Array(await contentOf(pdf.file).arrayBuffer()), pdf.password, metadata.info as Record<string, unknown>);
   const count = pdf.document.numPages;
   if (document.getPageCount() !== count) throw new Error('Unexpected page count');
   return assemble([document], Array.from({ length: count }, (_, index) => ({ source: 0, index, rotation: 0 }))).document;

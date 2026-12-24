@@ -35,13 +35,13 @@
         <div class="container hero">
           <div class="hero-copy">
             <h1><span data-i18n="headline"></span><br><span data-i18n="headlineEnd"></span></h1>
-            <p class="description"><span data-i18n="description"></span> <span class="nowrap" data-i18n="noSignup"></span> <span class="nowrap" data-i18n="noUpload"></span></p>
+            <p class="description"><span data-i18n="description"></span> <span class="nowrap" data-i18n="noSignup"></span></p>
             <button class="cta" type="button" id="choose-files" data-choose-file>
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
               <span data-i18n="chooseFiles"></span>
             </button>
             <span class="drop-hint" data-i18n="dropHint"></span>
-            <a class="how-files" href="/privacy/" data-privacy data-i18n="howFiles"></a>
+            <p class="stays"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> <strong data-i18n="noUpload"></strong> <a class="how-files" href="/privacy/" data-privacy data-i18n="howFiles"></a></p>
           </div>
           <div class="hero-art">
             <svg role="img" data-i18n-label="quotationLabel" viewBox="0 0 560 480">
@@ -147,6 +147,7 @@
               <tr role="row"><th role="rowheader" scope="row" data-i18n="compareUpdate"></th><td role="cell" data-i18n="compareUpdateWeb"></td><td role="cell" data-i18n="compareUpdateStore"></td><td role="cell" data-i18n="compareUpdateExe"></td><td role="cell" data-i18n="compareUpdatePortable"></td></tr>
               <tr role="row"><th role="rowheader" scope="row" data-i18n="compareDevice"></th><td role="cell" data-i18n="compareDeviceWeb"></td><td role="cell" data-i18n="compareDeviceWindows"></td><td role="cell" data-i18n="compareDeviceWindows"></td><td role="cell" data-i18n="compareDeviceWindows"></td></tr>
               <tr role="row"><th role="rowheader" scope="row" data-i18n="compareBasic"></th><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareFont"></th><td role="cell" data-i18n="compareFontWeb"></td><td role="cell" class="yes" data-i18n="compareFontWindows"></td><td role="cell" class="yes" data-i18n="compareFontWindows"></td><td role="cell" class="yes" data-i18n="compareFontWindows"></td></tr>
               <tr role="row"><th role="rowheader" scope="row" data-i18n="compareKeep"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
               <tr role="row"><th role="rowheader" scope="row" data-i18n="compareForms"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
               <tr role="row"><th role="rowheader" scope="row" data-i18n="compareConvert"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
@@ -170,6 +171,7 @@
           </div>
           <button type="button" class="button" data-choose-file data-i18n="chooseAnother"></button>
           <button type="button" class="button" id="close-file" data-i18n="closeFile"></button>
+          <button type="button" class="button" id="save-as" data-i18n="saveAs" hidden></button>
           <button type="button" class="button button-primary" id="save-file" data-i18n="savePdf"></button>
         </div>
       </div>
@@ -322,6 +324,7 @@
     <dialog id="edit-dialog" class="editor" aria-labelledby="edit-title">
       <h2 id="edit-title" tabindex="-1"></h2>
       <p id="edit-status" role="status"></p>
+      <p class="font-note"><span data-i18n="editFont"></span> <a href="/licenses.html" target="_blank" rel="noopener" data-i18n="editFontLicense"></a></p>
       <fieldset class="text-tools" id="edit-tools" disabled>
         <label class="edit-words"><span data-i18n="editLine"></span><input type="text" id="edit-input" maxlength="500" autocomplete="off"></label>
         <div class="text-options">

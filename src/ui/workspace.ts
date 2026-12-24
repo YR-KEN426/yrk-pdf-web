@@ -8,6 +8,7 @@ import { editTextOf } from './edit-text-dialog';
 import { askImages } from './images-dialog';
 import { askMark } from './marks-dialog';
 import { placeOnPage, type PlaceStart } from './place-dialog';
+import { canSaveAs, saveAs, type Saved } from './save-as';
 import { createSave, type SaveOptions } from './save-flow';
 import { askSheets } from './sheets-dialog';
 import { askSplit } from './split-dialog';
@@ -22,6 +23,8 @@ export interface Workspace {
   add(pdfs: OpenedPdf[]): void;
   /** Bytes of the files that are open now. */
   readonly size: number;
+  /** A file that the user chooses is being made and written. Nothing may change until that is done. */
+  readonly locked: boolean;
   /** Updates text that depends on the open files. */
   refresh(): void;
 }
@@ -36,6 +39,8 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   const name = find('#file-name');
   const count = find('#page-count');
   const saveButton = find<HTMLButtonElement>('#save-file');
+  const saveAsButton = find<HTMLButtonElement>('#save-as');
+  const saveButtons = [saveButton, saveAsButton];
   const saveStatus = find('#save-status');
   const largeImage = find('#large-image');
   const undoButton = find<HTMLButtonElement>('#undo');
@@ -49,6 +54,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   let history: History | undefined;
   let grid: PageGrid | undefined;
   let saving: AbortController | undefined;
+  let locked = false;
   /** Copies with other text count as the file they come from. */
   const originalOf = (pdf: OpenedPdf): File => pdf.original ?? pdf.file;
 
@@ -91,7 +97,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   function showPages(): void {
     if (!history || !grid) return;
     grid.show(history.current);
-    unsaved.changed = history.changed;
+    unsaved.changed = locked || history.changed;
     setStatus(undefined);
     refresh();
     updateTools();
@@ -128,7 +134,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   function show(pdfs: OpenedPdf[]): void {
     saving?.abort();
     saving = undefined;
-    saveButton.removeAttribute('aria-disabled');
+    for (const button of saveButtons) button.removeAttribute('aria-disabled');
     setStatus(undefined);
     unsaved.changed = false;
     grid?.dispose();
@@ -165,22 +171,22 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   }
 
   /** Makes and downloads files. Everything else on the page keeps working meanwhile. */
-  async function run(work: (pages: Pages, options: Required<Pick<SaveOptions, 'signal' | 'onProgress'>>) => Promise<boolean>, covers: (pages: Pages) => boolean): Promise<void> {
+  async function run(work: (pages: Pages, options: Required<Pick<SaveOptions, 'signal' | 'onProgress'>>) => Promise<boolean>, covers: (pages: Pages) => boolean, message: () => TranslationKey = () => 'saved'): Promise<void> {
     if (!history || saving) return;
     const { current: pages } = history;
     const saved = history;
     const controller = saving = new AbortController();
-    saveButton.setAttribute('aria-disabled', 'true');
+    for (const button of saveButtons) button.setAttribute('aria-disabled', 'true');
     setStatus('saving');
     const done = await work(pages, { signal: controller.signal, onProgress: (part, total) => { if (saving === controller) setStatus('saving', ` ${part}/${total}`); } });
     if (saving !== controller) return; // The file was closed or replaced meanwhile.
     saving = undefined;
-    saveButton.removeAttribute('aria-disabled');
+    for (const button of saveButtons) button.removeAttribute('aria-disabled');
     if (done && covers(pages)) saved.markSaved(pages);
     unsaved.changed = saved.changed;
     closeUnused();
     forgetCopies();
-    setStatus(done ? 'saved' : undefined);
+    setStatus(done ? message() : undefined);
   }
 
   // Parts can leave pages out, and sheets or pictures are no copy of the file. Then the work is not all in the user's hands yet.
@@ -188,6 +194,27 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     (pages, own) => save(pages, { ...own, ...options }),
     pages => !options.sheets && (!options.parts || new Set(options.parts.flat()).size === pages.length),
   );
+
+  /** This can replace the file the user opened, so it must be just what the page shows. */
+  async function writeAs(): Promise<void> {
+    if (!history || saving || grid?.dragging) return;
+    let saved: Saved;
+    locked = workspace.inert = true;
+    await run(
+      (pages, own) => save(pages, {
+        ...own,
+        async deliver(file, name) {
+          unsaved.changed = true; // Closing the tab now could leave the chosen file empty.
+          saved = await saveAs(file, name, files.map(pdf => pdf.file), ask, own.signal);
+          if (saved === 'lost') history?.markSaved(undefined);
+          return saved === 'chosen' || saved === 'downloaded';
+        },
+      }),
+      () => true,
+      () => saved === 'chosen' ? 'savedAs' : 'saved',
+    ).finally(() => { locked = workspace.inert = false; });
+    if (document.activeElement === document.body) saveAsButton.focus();
+  }
 
   async function split(): Promise<void> {
     if (!history || saving) return;
@@ -292,7 +319,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   undoButton.addEventListener('click', () => step('undo'));
   redoButton.addEventListener('click', () => step('redo'));
   document.addEventListener('keydown', event => {
-    if (!history || document.querySelector('dialog[open]') || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+    if (!history || locked || document.querySelector('dialog[open]') || event.altKey || !(event.ctrlKey || event.metaKey)) return;
     const pressed = event.key.toLowerCase();
     const direction = event.code === 'KeyZ' || pressed === 'z' ? event.shiftKey ? 'redo' : 'undo'
       : (event.code === 'KeyY' || pressed === 'y') && !event.shiftKey ? 'redo' : undefined;
@@ -301,6 +328,8 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     step(direction);
   });
   saveButton.addEventListener('click', () => void write());
+  saveAsButton.hidden = !canSaveAs();
+  saveAsButton.addEventListener('click', () => void writeAs());
   find('#split-file').addEventListener('click', () => void split());
   find('#make-sheets').addEventListener('click', () => void sheets());
   find('#export-images').addEventListener('click', () => void images());
@@ -346,6 +375,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
       grid.focus(added[0]!.id);
     },
     get size() { return [...new Map(files.map(pdf => [originalOf(pdf), pdf.file.size])).values()].reduce((sum, size) => sum + size, 0); },
+    get locked() { return locked; },
     refresh,
   };
 }

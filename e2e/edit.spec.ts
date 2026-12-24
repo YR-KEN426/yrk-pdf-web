@@ -27,6 +27,8 @@ test('changes lines, shows them on the page, and saves without the old words', a
   await tool(page, th.editText).click();
   await expect(dialog(page).locator('#edit-title')).toHaveText(th.editTitle.replace('{n}', '2'));
   await expect(dialog(page).locator('#edit-status')).toHaveText(th.editChoose);
+  // In a tab of its own, so the work stays.
+  await expect(dialog(page).getByRole('link', { name: th.editFontLicense })).toHaveAttribute('target', '_blank');
   const place = (await line(page, 'Quotation Two').boundingBox())!;
   await line(page, 'Test Person').click();
   const input = dialog(page).locator('#edit-input');

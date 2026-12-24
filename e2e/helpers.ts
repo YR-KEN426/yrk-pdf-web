@@ -8,13 +8,13 @@ export interface TestFile { name: string; mimeType: string; buffer: Buffer }
 
 /**
  * Opens the page before each test, and fails a test when the page logs an error, breaks the CSP or calls another site.
- * Gives the list of problems, for a test that causes one itself.
+ * Gives the list of problems, for a test that causes one itself. An `expected` message is no problem.
  */
-export function watchPage(): string[] {
+export function watchPage(expected?: string): string[] {
   const problems: string[] = [];
   test.beforeEach(async ({ page, baseURL }) => {
     problems.length = 0;
-    page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
+    page.on('console', message => { if (message.type() === 'error' && message.text() !== expected) problems.push(message.text()); });
     page.on('pageerror', error => problems.push(error.message));
     page.on('request', request => {
       if (!/^(data|blob):/.test(request.url()) && new URL(request.url()).origin !== baseURL) problems.push(request.url());

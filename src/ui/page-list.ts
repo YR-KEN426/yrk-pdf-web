@@ -92,7 +92,8 @@ export class History {
     return new Set([this.current, ...this.#past, ...this.#future].flatMap(pages => pages.map(page => page.source)));
   }
 
-  markSaved(pages: Pages): void {
+  /** Without pages: the user may have no good file any more. */
+  markSaved(pages: Pages | undefined): void {
     this.#saved = pages;
   }
 }

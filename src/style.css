@@ -29,6 +29,7 @@
   --text: #0e1116;
   --muted: #3a4252;
   --hero: #dfe6ef;
+  --lock: #176b32;
   --accent: #c62828;
   --hover: #b02020;
   --focus: #1565c0;
@@ -53,6 +54,7 @@
   --text: #eceef1;
   --muted: #c3c9d2;
   --hero: #1b2330;
+  --lock: #7bd693;
   --hover: #ff8a80;
   --focus: #90caf9;
   --red: #a92323;
@@ -150,6 +152,9 @@ section.windows-band { border-top: 1px solid var(--windows-border); }
 .footer span { margin-right: auto; }
 .footer a { display: inline-flex; align-items: center; min-height: 44px; }
 [data-waiting] body { visibility: hidden; }
+.stays { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 14px 0 0; }
+.stays svg { flex: none; color: var(--lock); }
+.stays strong { flex: 0 1 auto; max-width: calc(100% - 32px); }
 .how-files { display: inline-flex; align-items: center; min-height: 44px; }
 a.brand { min-height: 44px; text-decoration: none; }
 .page-header { padding-block: 10px; }
@@ -276,6 +281,7 @@ dialog .swatch { position: relative; display: grid; place-items: center; width: 
 .text-line[aria-pressed="true"], .text-line:focus-visible { outline: 2px solid #1764c0; outline-offset: 1px; }
 /* Room for the longest message, so the page below does not move under the pointer. */
 #edit-status { min-height: 3em; line-height: 1.5; }
+.font-note { color: var(--muted); font-size: 14px; }
 fieldset.text-tools { margin: 0; padding: 0; border: 0; min-width: 0; align-items: end; }
 .edit-words { flex: 1 1 260px; min-width: 0; font-size: 14px; }
 .edit-words input { display: block; width: 100%; min-height: 48px; margin-top: 4px; }

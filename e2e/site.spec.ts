@@ -308,6 +308,7 @@ test('compares with the Windows program in both languages', async ({ page }) => 
     const tools = String(await page.locator('#tools [data-choose-file]').count());
     for (const value of [text.compareCountWeb, text.compareAllWeb]) expect(value).toContain(tools);
     await expect(cells(text.compareWarning)).toHaveText([text.compareWarningNo, text.compareWarningNo, text.compareWarningExe, text.compareWarningPortable]);
+    await expect(cells(text.compareFont)).toHaveText([text.compareFontWeb, ...Array<string>(3).fill(text.compareFontWindows)]);
     await expect(cells(text.compareSign)).toHaveText([text.compareNo, text.compareYes, text.compareYes, text.compareYes]);
     // On a phone the rows are grids, and still a table.
     await page.setViewportSize({ width: 320, height: 700 });

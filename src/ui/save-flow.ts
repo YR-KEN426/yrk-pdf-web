@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../i18n';
 import type { PagePlan } from '../pdf/assemble';
+import { contentOf } from '../pdf/kept';
 import { OpenProblem, problemKind, type OpenedPdf } from '../pdf/open';
 import type { Overlay } from '../pdf/overlays';
 import type { EditablePdf } from '../pdf/save';
@@ -17,6 +18,8 @@ export interface SaveOptions {
   /** Puts several pages on each sheet of the new file. */
   sheets?: SheetOptions;
   onProgress?(done: number, total: number): void;
+  /** Takes a single finished file instead of the browser's downloads. Resolves to false when the user changes their mind. */
+  deliver?(file: Blob, name: string): Promise<boolean>;
 }
 
 export type Save = (pages: Pages, options: SaveOptions) => Promise<boolean>;
@@ -33,9 +36,9 @@ function pageSuffix(positions: number[]): string {
   return first === last ? `-${first}` : `-${first}-${last}`;
 }
 
-/** The one way every tool writes a PDF, so each of them gives the same warnings. Resolves to true once the download starts. */
+/** The one way every tool writes a PDF, so each of them gives the same warnings. Resolves to true once the user has the file. */
 export function createSave(ask: Ask, translate: (key: TranslationKey) => string): Save {
-  return async (pages, { signal, parts, sheets, onProgress }) => {
+  return async (pages, { signal, parts, sheets, onProgress, deliver }) => {
     try {
       const [{ loadEditable, outputName, writePdf }, { assemble, pageCount }] = await Promise.all([import('../pdf/save'), import('../pdf/assemble')]);
       if (signal.aborted) return false;
@@ -48,7 +51,7 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
         // A worker that stopped or was closed never answers.
         const metadata = await Promise.race([pdf.document.getMetadata(), pdf.workerFailed, aborted]);
         if (!metadata || signal.aborted) return false;
-        files.push({ pdf, bytes: new Uint8Array(await pdf.file.arrayBuffer()), info: metadata.info as Record<string, unknown> });
+        files.push({ pdf, bytes: new Uint8Array(await contentOf(pdf.file).arrayBuffer()), info: metadata.info as Record<string, unknown> });
         if (signal.aborted) return false;
       }
       const load = async (source: number): Promise<EditablePdf> => {
@@ -115,8 +118,10 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       if (!parts) {
         const bytes = await build(pages.map((_, position) => position));
         if (!await accepted()) return false;
-        download(pdfBlob(bytes), outputName(name, sheets ? translate(sheets.layout === 'booklet' ? 'bookletSuffix' : 'sheetsSuffix')
-          : sources.length > 1 ? translate('mergedSuffix') : sources[0]!.made ? '' : translate('savedSuffix')));
+        const newName = outputName(name, sheets ? translate(sheets.layout === 'booklet' ? 'bookletSuffix' : 'sheetsSuffix')
+          : sources.length > 1 ? translate('mergedSuffix') : sources[0]!.made ? '' : translate('savedSuffix'));
+        if (deliver) return await deliver(pdfBlob(bytes), newName);
+        download(pdfBlob(bytes), newName);
         return true;
       }
       if (parts.length === 1) {
