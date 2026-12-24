@@ -1,17 +1,18 @@
 import type { TranslationKey } from '../i18n';
 import { drawnFrom, type InkPoint } from '../pdf/ink';
 import { OpenProblem, maxFileBytes, problemKind } from '../pdf/open';
-import type { DrawnContent, SymbolContent } from '../pdf/overlays';
+import { drawContent, type DrawnContent, type SymbolContent } from '../pdf/overlays';
+import type { TypedSignature } from '../thai/typed-signature';
 import { problems } from './problems';
 
-/** A drawn signature, or a picture of one without its paper. */
+/** A drawn or typed signature, or a picture of one without its paper. */
 export type Signature = DrawnContent | { bytes: Uint8Array<ArrayBuffer>; width: number; height: number };
 
 const inks: Record<string, SymbolContent['color']> = { black: [0, 0, 0], blue: [0.08, 0.24, 0.75] };
 /** The size of the drawing area in its own units, and the line of a mouse or finger. */
 const [areaWidth, areaHeight, lineWidth] = [600, 220, 4];
 
-/** Lets the user draw a signature, or take one from a photo. Resolves to undefined when they cancel. */
+/** Lets the user draw a signature, type a name, or take one from a photo. Resolves to undefined when they cancel. */
 export function askSignature(translate: (key: TranslationKey) => string): Promise<Signature | undefined> {
   const dialog = document.querySelector<HTMLDialogElement>('#signature-dialog')!;
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector<T>(selector)!;
@@ -26,8 +27,13 @@ export function askSignature(translate: (key: TranslationKey) => string): Promis
   const strokes: InkPoint[][] = [];
   let photo: Signature | undefined;
   let round = 0;
+  const nameInput = find<HTMLInputElement>('#signature-name');
+  const typedPreview = find<HTMLCanvasElement>('#signature-typed');
+  let write: ((name: string, color: SymbolContent['color']) => TypedSignature) | undefined;
+  let typed: DrawnContent | undefined;
 
-  const drawing = (): boolean => find<HTMLInputElement>('[name="signature-by"]:checked').value === 'draw';
+  const way = (): string => find<HTMLInputElement>('[name="signature-by"]:checked').value;
+  const drawing = (): boolean => way() === 'draw';
   const color = (): SymbolContent['color'] => inks[find<HTMLInputElement>('[name="ink"]:checked').value]!;
 
   function draw(): void {
@@ -53,10 +59,43 @@ export function askSignature(translate: (key: TranslationKey) => string): Promis
 
   function update(): void {
     find('#signature-draw').hidden = !drawing();
-    find('#signature-photo').hidden = drawing();
+    find('#signature-type').hidden = way() !== 'type';
+    find('#signature-photo').hidden = way() !== 'photo';
+    find('.signature-row').hidden = way() === 'photo';
+    undo.hidden = clear.hidden = !drawing();
     undo.disabled = clear.disabled = !strokes.length;
-    confirm.disabled = drawing() ? !strokes.length : !photo;
+    confirm.disabled = !{ draw: strokes.length, type: typed, photo }[way()];
     preview.hidden = !photo;
+  }
+
+  /** Shows the typed name as it will be on the page. */
+  function drawName(): void {
+    // Without the font, a message about its download stays.
+    if (way() !== 'type' || !write) return;
+    const { content, missing } = write(nameInput.value, color());
+    typed = content;
+    alert.textContent = missing.length ? translate('textMissing').replace('{text}', missing.join(' ')) : '';
+    typedPreview.hidden = !typed;
+    if (typed) {
+      const density = Math.min(window.devicePixelRatio, 2);
+      const width = Math.min(nameInput.clientWidth - 20, 110 / typed.height, 480);
+      typedPreview.width = Math.max(1, Math.round(width * density));
+      typedPreview.height = Math.max(1, Math.round(width * typed.height * density));
+      const context = typedPreview.getContext('2d')!;
+      context.transform(1, 0, 0, -1, typedPreview.width / 2, typedPreview.height / 2);
+      drawContent(context, typed, typedPreview.width, typedPreview.height);
+    }
+    update();
+  }
+
+  async function loadName(): Promise<void> {
+    if (write || way() !== 'type') return;
+    try {
+      write = await (await import('../thai/typed-signature')).loadTypedSignature();
+      if (!signal.aborted) drawName();
+    } catch (error) {
+      if (!signal.aborted && way() === 'type') alert.textContent = translate(problems[problemKind(error)][0]);
+    }
   }
 
   async function readPhoto(file: File): Promise<void> {
@@ -128,12 +167,18 @@ export function askSignature(translate: (key: TranslationKey) => string): Promis
   undo.addEventListener('click', () => { strokes.pop(); draw(); update(); }, { signal });
   clear.addEventListener('click', () => { strokes.length = 0; draw(); update(); }, { signal });
   dialog.addEventListener('change', event => {
-    if (event.target === input) return;
+    if (event.target === input || event.target === nameInput) return;
     alert.textContent = '';
     update();
     draw();
+    drawName();
+    void loadName();
   }, { signal });
-  window.addEventListener('resize', draw, { signal });
+  nameInput.addEventListener('input', () => {
+    drawName();
+    void loadName(); // Tries again after a failed download.
+  }, { signal });
+  window.addEventListener('resize', () => { draw(); drawName(); }, { signal });
   find('#signature-choose').addEventListener('click', () => input.click(), { signal });
   input.addEventListener('change', () => {
     const file = input.files?.[0];
@@ -146,19 +191,23 @@ export function askSignature(translate: (key: TranslationKey) => string): Promis
       listeners.abort();
       dialog.close();
       // Nothing of the signature stays behind.
-      for (const canvas of [pad, preview]) canvas.width = canvas.height = 0;
+      for (const canvas of [pad, preview, typedPreview]) canvas.width = canvas.height = 0;
+      nameInput.value = '';
       resolve(answer);
     };
     dialog.querySelector('form')!.addEventListener('submit', event => {
       event.preventDefault();
-      const signature = drawing() ? drawnFrom(strokes, color()) : photo;
+      const signature = drawing() ? drawnFrom(strokes, color()) : way() === 'type' ? typed : photo;
       if (signature) finish(signature);
     }, { signal });
     find('[data-cancel]').addEventListener('click', () => finish(undefined), { signal });
     dialog.addEventListener('cancel', event => { event.preventDefault(); finish(undefined); }, { signal });
     alert.textContent = '';
+    nameInput.value = '';
+    typedPreview.hidden = true;
     dialog.showModal();
     update();
     draw();
+    void loadName();
   });
 }

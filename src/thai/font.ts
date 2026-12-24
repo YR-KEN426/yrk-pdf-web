@@ -20,25 +20,29 @@ export function readFont(name: string, bytes: Uint8Array): TextFont {
   return { name, bytes, unitsPerEm: new Tables(bytes).view('head').getUint16(18), shaper, ascent, descent };
 }
 
-const files: Record<FontWeight, URL> = {
-  regular: new URL('../assets/fonts/Sarabun-Regular.ttf', import.meta.url),
-  bold: new URL('../assets/fonts/Sarabun-Bold.ttf', import.meta.url),
-};
-const loaded = new Map<FontWeight, Promise<TextFont>>();
+type FontUse = FontWeight | 'handwriting';
 
-/** Loads Sarabun once. A failed download can be tried again. */
-export function loadFont(weight: FontWeight): Promise<TextFont> {
-  let font = loaded.get(weight);
+const files: Record<FontUse, readonly [name: string, file: URL]> = {
+  regular: ['Sarabun-Regular', new URL('../assets/fonts/Sarabun-Regular.ttf', import.meta.url)],
+  bold: ['Sarabun-Bold', new URL('../assets/fonts/Sarabun-Bold.ttf', import.meta.url)],
+  handwriting: ['Charm-Regular', new URL('../assets/fonts/Charm-Regular.ttf', import.meta.url)],
+};
+const loaded = new Map<FontUse, Promise<TextFont>>();
+
+/** Loads a font once. A failed download can be tried again. */
+export function loadFont(use: FontUse): Promise<TextFont> {
+  let font = loaded.get(use);
   if (!font) {
+    const [name, file] = files[use];
     const download = async (): Promise<Uint8Array> => {
-      const response = await fetch(files[weight]);
+      const response = await fetch(file);
       if (!response.ok) throw new Error(`No font: ${response.status}`);
       return new Uint8Array(await response.arrayBuffer());
     };
     font = download().catch(error => { throw new OpenProblem('connection', { cause: error }); })
-      .then(bytes => readFont(weight === 'bold' ? 'Sarabun-Bold' : 'Sarabun-Regular', bytes));
-    loaded.set(weight, font);
-    font.catch(() => loaded.delete(weight));
+      .then(bytes => readFont(name, bytes));
+    loaded.set(use, font);
+    font.catch(() => loaded.delete(use));
   }
   return font;
 }

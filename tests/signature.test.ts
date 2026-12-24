@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { drawnFrom } from '../src/pdf/ink';
 import { keepInk, type Ink } from '../src/pdf/signature-photo';
+import { readFont } from '../src/thai/font';
+import { typedSignature } from '../src/thai/typed-signature';
 
 /** A photo of paper that gets darker to the right, with a blue line of 6 pixels, a small mark above it and specks of dust. */
 function photo(line = true): Ink {
@@ -61,4 +64,20 @@ test('makes smooth lines that fill their box', () => {
     const before = pressed.shapes[index - 1]?.steps.at(-1);
     if (before) expect(shape.steps[0]!.slice(1)).toEqual(before.slice(-2));
   });
+});
+
+test('writes a name as outlines that fill their box', () => {
+  const font = readFont('Charm-Regular', new Uint8Array(readFileSync('src/assets/fonts/Charm-Regular.ttf')));
+  for (const name of ['สมชาย ตัวอย่างดี', 'ปิ่น น้ำผึ้ง', 'Somchai T.']) {
+    const { content, missing } = typedSignature(font, ` ${name} `, [0, 0, 0]);
+    expect(missing).toEqual([]);
+    const points = content!.shapes.flatMap(shape => shape.steps).flatMap(([, ...values]) => Array.from({ length: values.length / 2 }, (_, index) => [values[index * 2]!, values[index * 2 + 1]!] as const));
+    const range = (axis: 0 | 1) => [Math.min(...points.map(point => point[axis])), Math.max(...points.map(point => point[axis]))];
+    expect(range(0)).toEqual([0, 1]);
+    expect(range(1)[0]).toBe(0);
+    expect(range(1)[1]).toBeCloseTo(content!.height);
+    expect(content!.shapes.every(({ steps, line }) => !line && steps[0]![0] === 'M' && steps.at(-1)![0] === 'Z')).toBe(true);
+  }
+  expect(typedSignature(font, '  ', [0, 0, 0])).toEqual({ content: undefined, missing: [] });
+  expect(typedSignature(font, 'สม漢', [0, 0, 0])).toEqual({ content: undefined, missing: ['漢'] });
 });

@@ -3,7 +3,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import th from '../src/i18n/th.json' with { type: 'json' };
 import { bytes, cells, choose, pdf, read, save, tool, watchPage } from './helpers';
 
-watchPage();
+const problems = watchPage();
 
 /** How many blue pixels a page shows. */
 const count = (page: Page, index: number) => cells(page).nth(index).locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
@@ -98,6 +98,41 @@ test('takes a signature from a photo without its paper', async ({ page }) => {
   const task = getDocument({ data: await bytes(await save(page)), verbosity: 0 });
   expect((await task.promise).numPages).toBe(1);
   await task.destroy();
+});
+
+test('writes a typed name as a signature, also after a failed download', async ({ page }) => {
+  let blocked = true;
+  await page.route('**/Charm-*.ttf', route => blocked ? route.fulfill({ status: 503 }) : route.fallback());
+  await choose(page, await pdf('A', 1));
+  await tool(page, th.signatureTool).click();
+  const dialog = page.locator('#signature-dialog');
+  await dialog.getByRole('radio', { name: th.signatureType }).check();
+  await expect(dialog.getByRole('alert')).toHaveText(th.connectionTitle);
+  await page.evaluate(() => { dispatchEvent(new Event('resize')); });
+  await expect(dialog.getByRole('alert')).toHaveText(th.connectionTitle);
+  problems.length = 0; // The browser reports the failed download.
+  blocked = false;
+  const [name, confirm] = [dialog.getByLabel(th.signatureName), dialog.locator('[type="submit"]')];
+  await name.fill('สม漢');
+  await expect(dialog.getByRole('alert')).toContainText('漢');
+  await expect(confirm).toBeDisabled();
+  await name.fill('ปิ่น ตัวอย่าง');
+  await expect(dialog.locator('#signature-typed')).toBeVisible();
+  await expect(dialog.getByRole('alert')).toBeEmpty();
+  await dialog.locator('label.swatch').nth(1).click();
+  await name.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#place-dialog .placed')).toHaveAttribute('aria-label', th.signature);
+  const plain = await count(page, 0);
+  await page.locator('#place-confirm').click();
+  await expect.poll(() => count(page, 0)).toBeGreaterThan(plain + 15);
+  const saved = await bytes(await save(page));
+  expect(await read(saved)).toBe('A1');
+  expect(Buffer.from(saved).includes('/Subtype /Image')).toBe(false);
+  // The name does not stay in the dialog.
+  await tool(page, th.signatureTool).click();
+  await expect(name).toHaveValue('');
+  await expect(confirm).toBeDisabled();
 });
 
 test('writes an amount in words', async ({ page }) => {

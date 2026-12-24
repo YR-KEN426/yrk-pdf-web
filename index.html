@@ -392,20 +392,24 @@
     <dialog id="signature-dialog" aria-labelledby="signature-title">
       <h2 id="signature-title" data-i18n="signature"></h2>
       <form>
-        <div class="segments" role="radiogroup" data-i18n-label="signatureBy"><label><input type="radio" name="signature-by" value="draw" checked><span data-i18n="signatureDraw"></span></label><label><input type="radio" name="signature-by" value="photo"><span data-i18n="signaturePhoto"></span></label></div>
+        <div class="segments" role="radiogroup" data-i18n-label="signatureBy"><label><input type="radio" name="signature-by" value="draw" checked><span data-i18n="signatureDraw"></span></label><label><input type="radio" name="signature-by" value="type"><span data-i18n="signatureType"></span></label><label><input type="radio" name="signature-by" value="photo"><span data-i18n="signaturePhoto"></span></label></div>
         <div id="signature-draw">
           <canvas id="signature-pad" role="img" data-i18n-label="signaturePad"></canvas>
-          <div class="signature-row">
-            <fieldset class="editor-group"><legend class="visually-hidden" data-i18n="ink"></legend><label class="swatch"><input type="radio" name="ink" value="black" checked><span class="swatch-black"></span><span class="visually-hidden" data-i18n="black"></span></label><label class="swatch"><input type="radio" name="ink" value="blue"><span class="swatch-blue"></span><span class="visually-hidden" data-i18n="blue"></span></label></fieldset>
-            <button type="button" class="button" id="signature-undo" data-i18n="undo"></button>
-            <button type="button" class="button" id="signature-clear" data-i18n="signatureClear"></button>
-          </div>
+        </div>
+        <div id="signature-type" hidden>
+          <label class="choice"><span data-i18n="signatureName"></span><input type="text" id="signature-name" maxlength="80" autocomplete="off"></label>
+          <canvas id="signature-typed" role="img" data-i18n-label="signatureTyped" hidden></canvas>
         </div>
         <div id="signature-photo" hidden>
           <p data-i18n="signaturePhotoHelp"></p>
           <button type="button" class="button" id="signature-choose" data-i18n="addPicture"></button>
           <input type="file" id="signature-input" accept="image/*" hidden>
           <canvas id="signature-preview" role="img" data-i18n-label="signaturePreview" hidden></canvas>
+        </div>
+        <div class="signature-row">
+          <fieldset class="editor-group"><legend class="visually-hidden" data-i18n="ink"></legend><label class="swatch"><input type="radio" name="ink" value="black" checked><span class="swatch-black"></span><span class="visually-hidden" data-i18n="black"></span></label><label class="swatch"><input type="radio" name="ink" value="blue"><span class="swatch-blue"></span><span class="visually-hidden" data-i18n="blue"></span></label></fieldset>
+          <button type="button" class="button" id="signature-undo" data-i18n="undo"></button>
+          <button type="button" class="button" id="signature-clear" data-i18n="signatureClear"></button>
         </div>
         <p class="field-error" role="alert"></p>
         <p data-i18n="signatureNote"></p>
