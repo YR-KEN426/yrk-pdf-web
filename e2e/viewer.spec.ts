@@ -172,6 +172,9 @@ test('hides layers only on screen, each file on its own', async ({ page }) => {
   await expect(viewer(page).getByRole('checkbox', { name: 'ซ่อน' })).not.toBeChecked();
   await wall.uncheck();
   await expect.poll(() => pixels(page, 255, 0, 0)).toBe(0);
+  // One picture is enough while the whole page is on screen.
+  await expect(viewer(page).locator('#viewer-busy')).toBeHidden();
+  await expect(viewer(page).locator('#viewer-area > canvas')).toHaveCount(1);
   // The other file has a layer with the same name.
   await viewer(page).locator('#viewer-sheet').selectOption('1');
   await drawn(page);
@@ -265,4 +268,12 @@ test.describe('on a small screen', () => {
     expect(await viewer(page).evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
     await expect(viewer(page).getByRole('button', { name: th.close, exact: true })).toBeInViewport();
   });
+});
+
+test('keeps one picture on a screen too large for a sharp one', async ({ page }) => {
+  await page.setViewportSize({ width: 5200, height: 3800 });
+  await open(page, 'sheets.dxf');
+  await viewer(page).locator('#viewer-sheet').selectOption('1');
+  await drawn(page);
+  await expect(viewer(page).locator('#viewer-area > canvas')).toHaveCount(1);
 });

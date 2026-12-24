@@ -14,7 +14,7 @@ export interface Scale {
   readonly mm: number | undefined;
 }
 
-const millimetres: Record<string, number> = { mm: 1, cm: 10, m: 1000, km: 1_000_000, in: 25.4, '"': 25.4, ft: 304.8, "'": 304.8 };
+const millimetres: Record<string, number> = { mm: 1, cm: 10, m: 1000, km: 1_000_000, in: 25.4, '"': 25.4, ft: 304.8, "'": 304.8, yd: 914.4, mi: 1_609_344 };
 
 /** The scales a PDF has for a page. Programs for drawings write them, and so does the converter here. */
 export function scalesOf(document: PDFDocument, index: number): Scale[] {

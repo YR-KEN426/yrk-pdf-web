@@ -97,6 +97,8 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
     /** Open files that are not in the workspace yet. */
     const pdfs = new Set<OpenedPdf>();
     let current: File | undefined;
+    /** What is over the limit, with the files that are open already. */
+    let total: number | undefined;
     const read = async (file: File, made = false, drawing?: DrawingNotes): Promise<OpenedPdf | undefined> => {
       const pdf = await openPdf(file, { askPassword, signal });
       if (!pdf) return undefined;
@@ -109,7 +111,10 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
       show('loading');
       // Of a drawing only its PDF counts, once there is one. The drawing itself has a limit of its own.
       let size = files.reduce((sum, file) => sum + (isDrawing(file.name) ? 0 : file.size), purpose === 'add' ? workspace.size : 0);
-      if (size > maxFileBytes) throw new OpenProblem('tooLarge');
+      if (size > maxFileBytes) {
+        total = size;
+        throw new OpenProblem('tooLarge');
+      }
       let items: Opened[] = [];
       for (const file of files) {
         current = file;
@@ -163,9 +168,9 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
       setText(detail, detailKey);
       // The user compares the size with the limit in the message.
       const large = error instanceof OpenProblem && (error.kind === 'tooLarge' || error.kind === 'drawingTooLarge');
-      const size = current?.size ?? files.reduce((sum, file) => sum + file.size, 0);
+      const size = total ?? current?.size ?? files.reduce((sum, file) => sum + file.size, 0);
       problemFile.hidden = !large && (files.length === 1 || !current);
-      problemFile.textContent = [current?.name ?? (files.length === 1 ? files[0]!.name : ''), large ? `${(size / 1024 / 1024).toFixed(1)} MB` : ''].filter(Boolean).join(' · ');
+      problemFile.textContent = [current?.name ?? (files.length === 1 && purpose !== 'add' ? files[0]!.name : ''), large ? `${(size / 1024 / 1024).toFixed(1)} MB` : ''].filter(Boolean).join(' · ');
       show('problem');
     } finally {
       for (const pdf of pdfs) void pdf.close();

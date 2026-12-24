@@ -15,6 +15,7 @@ test('recognizes drawings by what is in them', () => {
   expect(drawingKind('renamed.pdf', bytes('AC1012\0\0'))).toBe('dwg');
   expect(drawingKind('plan.dwg', bytes('AC1009\0\0'))).toBe('old');
   expect(drawingKind('plan.dwg', bytes('AC2.10\0\0'))).toBe('old');
+  expect(drawingKind('plan.dwg', bytes('AC1.2\0\0\0'))).toBe('old');
   expect(drawingKind('PLAN.DXF', bytes('  0\nSECTION'))).toBe('dxf');
   expect(drawingKind('plan.dwg', bytes('%PDF-1.7'))).toBeUndefined();
   expect(drawingKind('plan.pdf', bytes('%PDF-1.7'))).toBeUndefined();

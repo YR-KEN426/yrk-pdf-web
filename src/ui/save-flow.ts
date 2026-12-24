@@ -81,7 +81,7 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       let complete = true;
       let drawn = true;
       let formulas = true;
-      let ready: (EditablePdf | undefined)[] = first;
+      const ready: (EditablePdf | undefined)[] = first;
       const build = async (positions: number[]): Promise<Uint8Array<ArrayBuffer>> => {
         // Building changes the documents, so every new file starts from fresh ones.
         const wanted = positions.map(position => plan[position]!);
@@ -91,7 +91,7 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
         const used = new Set(wanted.map(page => page.source));
         const documents = [];
         for (const source of sources.keys()) documents.push(used.has(source) ? (ready[source] ?? await load(source)).document : undefined!);
-        ready = [];
+        ready.length = 0; // Empties `first` too, or its documents would stay in memory for every other file.
         const unchanged = sources.length === 1 && wanted.length === total && !sheets
           && wanted.every((page, index) => page.index === index && !page.rotation && !overlays[index]!.length);
         const result = unchanged ? { document: documents[0]!, complete: true, formulas: true } : assemble(documents, wanted);

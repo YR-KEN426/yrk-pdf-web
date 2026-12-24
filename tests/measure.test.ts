@@ -32,6 +32,14 @@ test('reads the scales of a page, by the exact factor', async () => {
   expect(scalesOf(read, 1)).toEqual([]);
 });
 
+test('knows every unit of length that programs write', async () => {
+  const document = await PDFDocument.create();
+  const units = { mm: 1, cm: 10, m: 1000, km: 1e6, in: 25.4, ft: 304.8, yd: 914.4, mi: 1_609_344 };
+  document.addPage().node.set(PDFName.of('VP'), document.context.obj(Object.keys(units).map(unit => (
+    { BBox: [0, 0, 9, 9], Measure: { X: [{ C: 1, U: PDFString.of(unit) }] } }))) as never);
+  expect(scalesOf(document, 0).map(({ mm }) => mm)).toEqual(Object.values(units));
+});
+
 test('takes the scale of the part both ends are in', () => {
   const sheet = scale('sheet', [0, 0, 400, 300]);
   const left = scale('left', [10, 10, 200, 200]);

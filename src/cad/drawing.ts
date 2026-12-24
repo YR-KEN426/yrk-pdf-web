@@ -1,4 +1,4 @@
-import { OpenProblem, problemKind, type ProblemKind } from '../pdf/open';
+import { maxFileBytes, OpenProblem, problemKind, type ProblemKind } from '../pdf/open';
 
 const megabyte = 1024 * 1024;
 
@@ -22,7 +22,7 @@ export type DrawingKind = 'dwg' | 'dxf' | 'old';
 /** What kind of drawing a file is, or undefined for anything else. `start` has at least its first 16 bytes. */
 export function drawingKind(name: string, start: Uint8Array): DrawingKind | undefined {
   // AC1012 is AutoCAD R13, the oldest version the converter reads. Older ones start with AC1009, AC2.10 or the like.
-  const version = /^AC(\d\.\d\d|\d{4})/.exec(String.fromCharCode(...start.subarray(0, 6)))?.[1];
+  const version = /^AC(\d\.\d+|\d{4})/.exec(String.fromCharCode(...start.subarray(0, 6)))?.[1];
   if (version) return version.includes('.') || Number(version) < 1012 ? 'old' : 'dwg';
   return /\.dxf$/i.test(name) ? 'dxf' : undefined;
 }
@@ -44,6 +44,8 @@ export async function openDrawing(file: File, kind: DrawingKind, signal: AbortSi
     // The converter chooses its reader by the end of the name.
     const drawing = await convertDrawing(file, `${file.name.replace(/\.(dwg|dxf)$/i, '')}.${kind}`, signal);
     if (!drawing) return undefined;
+    // Writing the texts takes much more memory, so what is too large stops here.
+    if (drawing.pdf.length > maxFileBytes) throw new OpenProblem('drawingTooComplex');
     const { pages, warnings, unitsKnown } = drawing;
     const font = await loadFont('regular');
     if (signal.aborted) return undefined;

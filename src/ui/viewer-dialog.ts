@@ -185,12 +185,13 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
     try {
       while (base && (backStale || detailStale)) {
         const own = visit;
-        const isBack = backStale && (!back || !detailStale);
+        // At the size of the whole page, the picture of it is enough. Drawing the other one too would keep both in memory.
+        const isBack = backStale && (!back || !detailStale || whole);
         if (isBack) backStale = false;
         else {
           detailStale = false;
           // The picture of the whole page can be sharp enough.
-          if (!backStale && back && back.scale >= Math.min(window.devicePixelRatio, 2) * view.scale * 0.99) {
+          if (!backStale && back && (whole || back.scale >= Math.min(window.devicePixelRatio, 2) * view.scale * 0.99)) {
             drop(detail);
             detail = undefined;
             continue;

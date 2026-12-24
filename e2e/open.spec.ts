@@ -167,6 +167,14 @@ test('explains files that cannot open and keeps the open one', async ({ page }, 
   await (await chooser).setFiles(fixture('owner-only.pdf'));
   await expectOpen(page, 'owner-only.pdf');
   await expect.poll(() => page.workers().length).toBe(1);
+
+  // Together with the open file it is too much, so the size is that of both.
+  truncateSync(large, 100 * 1024 * 1024);
+  const adding = page.waitForEvent('filechooser');
+  await page.locator('[data-choose-file="add"]').click();
+  await (await adding).setFiles(large);
+  await expect(dialog(page).getByText('100.0 MB', { exact: true })).toBeVisible();
+  await dialog(page).getByRole('button', { name: th.close, exact: true }).click();
 });
 
 test('opens dropped files, and lets the user cancel several', async ({ page }) => {
