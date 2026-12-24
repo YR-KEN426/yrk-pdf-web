@@ -179,6 +179,25 @@ test('the first page does not wait for the parts that shape Thai or read PDFs', 
   expect(loaded.filter(url => /harfbuzz|Sarabun|Charm|pdfjs|pdf-worker|\.wasm/.test(url))).toEqual([]);
 });
 
+test('a shared link shows a picture that exists at the stated size', async ({ page }) => {
+  await page.goto('/');
+  const meta = (name: string) => page.locator(`meta[property="og:${name}"]`).getAttribute('content');
+  expect(await meta('title')).toContain('YRK PDF Web');
+  expect(await meta('description')).toContain('ไม่ถูกอัปโหลด');
+  expect(await meta('type')).toBe('website');
+  expect(await meta('url')).toBe('https://pdfweb.yrklab.com/');
+  const picture = new URL((await meta('image'))!);
+  expect(picture.origin).toBe('https://pdfweb.yrklab.com');
+  const size = await page.evaluate(async path => {
+    const image = new Image();
+    image.src = path;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight].map(String);
+  }, picture.pathname);
+  expect(size).toEqual(['1200', '630']);
+  expect([await meta('image:width'), await meta('image:height')]).toEqual(size);
+});
+
 test('home has sixteen tools, and each opens a file chooser', async ({ page }) => {
   await page.goto('/');
   const tiles = page.locator('#tools li');
