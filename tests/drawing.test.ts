@@ -28,7 +28,7 @@ test('tells a full memory from a bad drawing', () => {
 
 test('names the limits it uses in every text about them', () => {
   const [computer, phone] = [drawingLimits.computer, drawingLimits.phone].map(limit => `${limit / 1024 / 1024} MB`);
-  for (const text of [th.sizeLimits.replaceAll('\u00a0', ' '), en.sizeLimits.replaceAll('\u00a0', ' '), th.drawingTooLargeDetail, en.drawingTooLargeDetail, th.compareDrawingsWeb, en.compareDrawingsWeb]) {
+  for (const text of [th.sizeLimits.replaceAll('\u00a0', ' '), en.sizeLimits.replaceAll('\u00a0', ' '), th.openDrawingDescription.replaceAll('\u00a0', ' '), en.openDrawingDescription.replaceAll('\u00a0', ' '), th.drawingTooLargeDetail, en.drawingTooLargeDetail, th.compareDrawingsWeb, en.compareDrawingsWeb]) {
     expect(text).toContain(computer);
     expect(text).toContain(phone);
   }

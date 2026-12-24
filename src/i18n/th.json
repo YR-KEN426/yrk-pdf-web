@@ -341,7 +341,7 @@
   "editText": "แก้ข้อความ",
   "editTextTool": "แก้ข้อความเดิม",
   "openDrawing": "เปิดแบบ DWG",
-  "openDrawingDescription": "ดู DWG และ DXF แยกเลเยอร์ได้",
+  "openDrawingDescription": "ดู DWG และ DXF แยกเลเยอร์ได้ ไฟล์ละไม่เกิน 20 MB (บนมือถือ 5 MB)",
   "measureDrawing": "วัดระยะในแบบ",
   "measureDrawingDescription": "แตะสองจุด ในแบบที่ระบุหน่วย",
   "editTextToolDescription": "แก้คำใน PDF ทีละบรรทัด",

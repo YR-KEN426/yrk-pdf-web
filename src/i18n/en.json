@@ -341,7 +341,7 @@
   "editText": "Edit text",
   "editTextTool": "Edit existing text",
   "openDrawing": "Open a DWG drawing",
-  "openDrawingDescription": "View DWG and DXF, with layers",
+  "openDrawingDescription": "View DWG and DXF, with layers. Up to 20 MB each (5 MB on a phone)",
   "measureDrawing": "Measure a drawing",
   "measureDrawingDescription": "Tap two points, if the drawing names its unit",
   "editTextToolDescription": "Change words in a PDF, line by line",
