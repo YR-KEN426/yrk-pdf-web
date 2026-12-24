@@ -49,5 +49,5 @@ export async function writePdf(document: PDFDocument): Promise<Uint8Array<ArrayB
 }
 
 export function outputName(name: string, suffix: string): string {
-  return `${name.replace(/\.(pdf|ai)$/i, '') || 'document'}${suffix}.pdf`;
+  return `${name.replace(/\.(pdf|ai|dwg|dxf)$/i, '') || 'document'}${suffix}.pdf`;
 }

@@ -184,5 +184,5 @@ export async function editText(pdf: OpenedPdf, index: number, changes: readonly 
     void copy.close();
     throw error;
   }
-  return { pdf: { ...copy, encrypted: pdf.encrypted, original: pdf.original ?? pdf.file, ...pdf.made && { made: true } }, left };
+  return { pdf: { ...copy, encrypted: pdf.encrypted, original: pdf.original ?? pdf.file, ...pdf.made && { made: true }, ...pdf.drawing && { drawing: pdf.drawing } }, left };
 }

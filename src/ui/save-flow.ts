@@ -119,7 +119,7 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
         const bytes = await build(pages.map((_, position) => position));
         if (!await accepted()) return false;
         const newName = outputName(name, sheets ? translate(sheets.layout === 'booklet' ? 'bookletSuffix' : 'sheetsSuffix')
-          : sources.length > 1 ? translate('mergedSuffix') : sources[0]!.made ? '' : translate('savedSuffix'));
+          : sources.length > 1 ? translate('mergedSuffix') : sources[0]!.made || sources[0]!.drawing ? '' : translate('savedSuffix'));
         if (deliver) return await deliver(pdfBlob(bytes), newName);
         download(pdfBlob(bytes), newName);
         return true;

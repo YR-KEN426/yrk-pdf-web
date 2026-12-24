@@ -1,0 +1,24 @@
+{
+    "repository":  "https://github.com/YR-KEN426/YRK-PDF",
+    "commit":  "d7faf89c7a92149a016963c6aa792e3d588510dd",
+    "sdk":  "10.0.402",
+    "runtime":  "10.0.13",
+    "sha256":  {
+                   "ACadSharp.wasm":  "d42271fd36810c2b938f12782eea0572b4437481dd47b6ac3c402e5f52ce9258",
+                   "dotnet.js":  "a86e355939cbfe872c8eefc18d25fb94988d37e368ea84074873ba9b9fbd44dd",
+                   "dotnet.native.js":  "06d50c7af0934e950ae08e5debc2ed0599497462100bb7e4fa83678f2cee151e",
+                   "dotnet.native.wasm":  "fff199798823528c46a4f2b44c31a7b4e664d0bf795c814957c100fbb59f7df9",
+                   "dotnet.runtime.js":  "9ae374efa1e0c8e0a801a89def30fb6b6fc637b690eed98afc1cdd9ca830efc8",
+                   "System.Collections.Concurrent.wasm":  "d65d017823c695f8f58c6b11b282deed6ce60cf63158a5f158828de8f24568bc",
+                   "System.Collections.wasm":  "75e99d8132ce12e137d3b41e046b48a64406fc89b72c39393c86a6a564e6bdb6",
+                   "System.IO.Compression.wasm":  "a7bd4dca73b4d5e292625503c3f19bda3a0c96322f8343507d78e23fa7b90e31",
+                   "System.Linq.Expressions.wasm":  "7b598f00747bc19c578d71913f1ab48fc237667d8093ea6576e9acd21040afc0",
+                   "System.Linq.wasm":  "7653a12deef312e93999e2b18b9fbf840294f12fbb8a9eb09058e5a408db927a",
+                   "System.ObjectModel.wasm":  "09a2354333b6f5c630bee2850aa1ba257a64aa621908545266e8278233130e35",
+                   "System.Private.CoreLib.wasm":  "814e3acce3d8a5fd4d7c23f3d536c7ac7a37e24b69c6318375fc40295cd3571f",
+                   "System.Runtime.InteropServices.JavaScript.wasm":  "9218a328c74b479ceb37a541f5fb4e88401fe76fb918600ba474206f4bcf5b5e",
+                   "System.Text.Encoding.CodePages.wasm":  "e2cae68983f36600eb1acd8700c308d804e891ddb65ee1e426d553333315bdb3",
+                   "System.Text.RegularExpressions.wasm":  "81b22179a63cf20421c946a26b451da32afba94c0ef2d3b52a34b8cec955eb21",
+                   "Yrk.CadWeb.wasm":  "ef129cfdaf5fb0cd7c2136102f177908e72181c7aaa1cd6966c9fd50692d7a54"
+               }
+}

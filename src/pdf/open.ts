@@ -1,10 +1,11 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { DrawingNotes } from '../cad/drawing';
 
 /** Saving needs about seven times the file size in memory: 100 MB took 740 MB, near what a phone gives one tab. For all open files together. */
 export const maxFileBytes = 100 * 1024 * 1024;
 
 export type ProblemKind =
-  | 'corrupt' | 'aiWithoutPdf' | 'unsupported' | 'tooLarge' | 'memory' | 'unreadable' | 'connection' | 'unknown';
+  | 'corrupt' | 'aiWithoutPdf' | 'drawing' | 'oldDrawing' | 'drawingTooLarge' | 'drawingTooComplex' | 'unsupported' | 'tooLarge' | 'memory' | 'unreadable' | 'connection' | 'unknown';
 
 export class OpenProblem extends Error {
   constructor(readonly kind: ProblemKind, options?: ErrorOptions) {
@@ -24,6 +25,8 @@ export interface OpenedPdf {
   readonly oversizedImage: Promise<void>;
   /** Made here from pictures, so the user has no such file yet. */
   readonly made?: boolean;
+  /** Made here from a DWG or DXF drawing, which the user still has. */
+  readonly drawing?: DrawingNotes;
   /** The file of the user, when this is a copy made here with other text. */
   readonly original?: File;
   readonly document: PDFDocumentProxy;

@@ -7,12 +7,14 @@ import { exportImages } from './export-images';
 import { editTextOf } from './edit-text-dialog';
 import { askImages } from './images-dialog';
 import { askMark } from './marks-dialog';
+import { drawingNotice } from './drawing-notice';
 import { placeOnPage, type PlaceStart } from './place-dialog';
 import { canSaveAs, saveAs, type Saved } from './save-as';
 import { createSave, type SaveOptions } from './save-flow';
 import { askSheets } from './sheets-dialog';
 import { askSplit } from './split-dialog';
 import { Unsaved } from './unsaved';
+import { viewPages } from './viewer-dialog';
 
 export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | 'edit' | PlaceStart | 'watermark' | 'edges';
 
@@ -48,6 +50,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   const tools = [...document.querySelectorAll<HTMLButtonElement>('[data-page-tool]')];
   const ask = createAsk(translate);
   const save = createSave(ask, translate);
+  const drawingNote = find('#drawing-note');
   const unsaved = new Unsaved(find('#unsaved'));
   /** Every open file, also when undo may bring its pages back. */
   let files: OpenedPdf[] = [];
@@ -67,6 +70,9 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     name.textContent = !files.length ? '' : others
       ? translate(others === 1 ? 'fileAndOther' : 'fileAndOthers').replace('{n}', String(others)).replace('{name}', files[0]!.file.name)
       : files[0]!.file.name;
+    // Whoever gets the saved PDF cannot see that something of the drawing is missing.
+    drawingNote.textContent = drawingNotice(files, translate);
+    drawingNote.hidden = !drawingNote.textContent;
     grid?.refresh();
   }
 
@@ -256,6 +262,13 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     }
   }
 
+  /** Shows the first selected page large, with the others to choose from. */
+  async function view(): Promise<void> {
+    if (!history || !grid || grid.dragging) return;
+    const pages = history.current;
+    await viewPages(pages, Math.max(0, pages.findIndex(page => grid!.selected.has(page.id))), translate);
+  }
+
   /** Changes text that is in the file already. A copy of the file takes its place, so every tool goes on with the new text. */
   async function editText(): Promise<void> {
     if (!history || !grid || grid.dragging) return;
@@ -333,6 +346,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   find('#split-file').addEventListener('click', () => void split());
   find('#make-sheets').addEventListener('click', () => void sheets());
   find('#export-images').addEventListener('click', () => void images());
+  find('#view-pages').addEventListener('click', () => void view());
   find('#place-content').addEventListener('click', () => void place());
   find('#add-text').addEventListener('click', () => void place('text'));
   find('#edit-text').addEventListener('click', () => void editText());
@@ -363,6 +377,8 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
         case 'edit': return editText();
         case 'text': case 'signature': case 'amount': case 'stamp': return place(tool);
         case 'watermark': case 'edges': return mark(tool);
+        // A drawing is opened to look at it.
+        case undefined: if (pdfs.every(pdf => pdf.drawing)) return view();
       }
     },
     add(pdfs) {

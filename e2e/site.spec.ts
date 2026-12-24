@@ -190,7 +190,7 @@ test('home has fourteen tools, and each opens a file chooser', async ({ page }) 
     await page.getByRole('button', { name, exact: true }).click();
     const chooser = await chooserPromise;
     expect(chooser.isMultiple()).toBe(true);
-    expect(await chooser.element().getAttribute('accept')).toBe(name === th.imagesToPdf ? 'image/*' : '.pdf,.ai,application/pdf,image/*');
+    expect(await chooser.element().getAttribute('accept')).toBe(name === th.imagesToPdf ? 'image/*' : '.pdf,.ai,.dwg,.dxf,application/pdf,image/*');
   }
 });
 
@@ -309,6 +309,9 @@ test('compares with the Windows program in both languages', async ({ page }) => 
     for (const value of [text.compareCountWeb, text.compareAllWeb]) expect(value).toContain(tools);
     await expect(cells(text.compareWarning)).toHaveText([text.compareWarningNo, text.compareWarningNo, text.compareWarningExe, text.compareWarningPortable]);
     await expect(cells(text.compareFont)).toHaveText([text.compareFontWeb, ...Array<string>(3).fill(text.compareFontWindows)]);
+    await expect(cells(text.compareDrawings)).toHaveText([text.compareDrawingsWeb, text.compareDrawingsWindows]);
+    await expect(cells(text.compareAi)).toHaveText([text.compareAiWeb, text.compareAiWindows]);
+    await expect(cells(text.compareTwo)).toHaveText([text.compareNo, text.compareYes, text.compareYes, text.compareYes]);
     await expect(cells(text.compareSign)).toHaveText([text.compareNo, text.compareYes, text.compareYes, text.compareYes]);
     // On a phone the rows are grids, and still a table.
     await page.setViewportSize({ width: 320, height: 700 });

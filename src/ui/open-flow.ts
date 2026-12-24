@@ -1,3 +1,4 @@
+import { drawingKind, isDrawing, openDrawing, type DrawingNotes } from '../cad/drawing';
 import type { TranslationKey } from '../i18n';
 import { OpenProblem, maxFileBytes, openPdf, type OpenedPdf } from '../pdf/open';
 import type { PicturePaper } from '../pdf/paper';
@@ -34,6 +35,7 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
   const password = find<HTMLInputElement>('#password');
   const showPassword = find<HTMLInputElement>('#show-password');
   const wrong = find<HTMLElement>('#password-error');
+  const loading = find<HTMLElement>('#loading-title');
   const title = find<HTMLElement>('#problem-title');
   const detail = find<HTMLElement>('#problem-detail');
   const passwordFile = find<HTMLElement>('#password-file');
@@ -86,7 +88,7 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
   }
 
   /** A file being opened, or a warning waiting for an answer, comes first. */
-  const busy = (): boolean => opening !== undefined || workspace.locked || ['#ask-dialog', '#order-dialog', '#split-dialog', '#sheets-dialog', '#images-dialog', '#place-dialog', '#edit-dialog', '#watermark-dialog', '#edges-dialog', '#signature-dialog', '#amount-dialog', '#stamp-dialog'].some(id => find<HTMLDialogElement>(id).open);
+  const busy = (): boolean => opening !== undefined || workspace.locked || ['#ask-dialog', '#order-dialog', '#split-dialog', '#sheets-dialog', '#images-dialog', '#place-dialog', '#viewer-dialog', '#edit-dialog', '#watermark-dialog', '#edges-dialog', '#signature-dialog', '#amount-dialog', '#stamp-dialog'].some(id => find<HTMLDialogElement>(id).open);
 
   async function open(files: File[], purpose: Purpose): Promise<void> {
     if (busy() || !files.length) return;
@@ -95,16 +97,18 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
     /** Open files that are not in the workspace yet. */
     const pdfs = new Set<OpenedPdf>();
     let current: File | undefined;
-    const read = async (file: File, made = false): Promise<OpenedPdf | undefined> => {
+    const read = async (file: File, made = false, drawing?: DrawingNotes): Promise<OpenedPdf | undefined> => {
       const pdf = await openPdf(file, { askPassword, signal });
       if (!pdf) return undefined;
-      const opened = made ? { ...pdf, made } : pdf;
+      const opened = { ...pdf, ...made && { made }, ...drawing && { drawing } };
       pdfs.add(opened);
       return signal.aborted ? undefined : opened;
     };
     try {
+      setText(loading, 'loading');
       show('loading');
-      const size = files.reduce((sum, file) => sum + file.size, purpose === 'add' ? workspace.size : 0);
+      // Of a drawing only its PDF counts, once there is one. The drawing itself has a limit of its own.
+      let size = files.reduce((sum, file) => sum + (isDrawing(file.name) ? 0 : file.size), purpose === 'add' ? workspace.size : 0);
       if (size > maxFileBytes) throw new OpenProblem('tooLarge');
       let items: Opened[] = [];
       for (const file of files) {
@@ -112,7 +116,20 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
         passwordFile.textContent = file.name;
         const start = new Uint8Array(await file.slice(0, 16).arrayBuffer());
         if (signal.aborted) return;
-        if (pictureFormat(start)) {
+        const kind = drawingKind(file.name, start);
+        if (kind || isDrawing(file.name)) {
+          if (!kind) throw new OpenProblem('drawing');
+          setText(loading, 'loadingDrawing');
+          const drawing = await openDrawing(file, kind, signal);
+          if (!drawing) return;
+          // The PDF of a drawing can be much larger than the drawing.
+          size += drawing.file.size - (isDrawing(file.name) ? 0 : file.size);
+          if (size > maxFileBytes) throw new OpenProblem('drawingTooComplex');
+          const pdf = await read(drawing.file, false, drawing.notes);
+          if (!pdf) return;
+          items.push({ name: file.name, pages: pdf.document.numPages, pdf });
+          setText(loading, 'loading');
+        } else if (pictureFormat(start)) {
           items.push({ name: file.name, picture: await readPicture(file) });
           if (signal.aborted) return;
         } else {
@@ -144,8 +161,11 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
       const [titleKey, detailKey] = problems[error instanceof OpenProblem ? error.kind : 'unknown'];
       setText(title, titleKey);
       setText(detail, detailKey);
-      problemFile.hidden = files.length === 1 || !current;
-      problemFile.textContent = current?.name ?? '';
+      // The user compares the size with the limit in the message.
+      const large = error instanceof OpenProblem && (error.kind === 'tooLarge' || error.kind === 'drawingTooLarge');
+      const size = current?.size ?? files.reduce((sum, file) => sum + file.size, 0);
+      problemFile.hidden = !large && (files.length === 1 || !current);
+      problemFile.textContent = [current?.name ?? (files.length === 1 ? files[0]!.name : ''), large ? `${(size / 1024 / 1024).toFixed(1)} MB` : ''].filter(Boolean).join(' · ');
       show('problem');
     } finally {
       for (const pdf of pdfs) void pdf.close();
@@ -178,7 +198,7 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
       // "Choose another" after a problem goes on with what the user was doing.
       if (!dialog.contains(button)) purpose = button.dataset.chooseFile as Purpose || undefined;
       if (dialog.open) dialog.close();
-      input.accept = purpose === 'images' ? 'image/*' : '.pdf,.ai,application/pdf,image/*';
+      input.accept = purpose === 'images' ? 'image/*' : '.pdf,.ai,.dwg,.dxf,application/pdf,image/*';
       input.click();
     });
   }

@@ -47,6 +47,10 @@ const assets: LicenseEntry[] = [
   { name: 'Foxit Symbol and Dingbats fonts (pdf.js)', license: 'BSD-3-Clause', files: ['node_modules/pdfjs-dist/standard_fonts/LICENSE_FOXIT'] },
   { name: 'JBIG2 decoder (pdf.js)', license: 'BSD-3-Clause AND Apache-2.0', files: ['node_modules/pdfjs-dist/wasm/LICENSE_JBIG2', 'node_modules/pdfjs-dist/wasm/LICENSE_PDFJS_JBIG2'] },
   { name: 'OpenJPEG (pdf.js)', license: 'BSD-2-Clause', files: ['node_modules/pdfjs-dist/wasm/LICENSE_OPENJPEG', 'node_modules/pdfjs-dist/wasm/LICENSE_PDFJS_OPENJPEG'] },
+  { name: 'YRK PDF drawing converter', license: 'Apache-2.0', files: ['vendor/cad/licenses/yrk-pdf.txt', 'vendor/cad/licenses/yrk-pdf-notice.txt'] },
+  { name: 'ACadSharp 3.8.67', license: 'MIT', files: ['vendor/cad/licenses/acadsharp.txt'] },
+  { name: 'CSUtilities and CSMath (ACadSharp)', license: 'MIT', files: ['vendor/cad/licenses/csutilities.txt'] },
+  { name: '.NET runtime for WebAssembly', license: 'MIT', files: ['vendor/cad/licenses/dotnet.txt', 'vendor/cad/licenses/dotnet-notices.txt'] },
   { name: 'qcms (pdf.js)', license: 'MIT', files: ['node_modules/pdfjs-dist/wasm/LICENSE_QCMS', 'node_modules/pdfjs-dist/wasm/LICENSE_PDFJS_QCMS'] },
 ];
 

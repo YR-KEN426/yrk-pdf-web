@@ -4,3 +4,8 @@
 *.ico binary
 *.pdf binary
 *.ttf binary
+*.wasm binary
+*.dwg binary
+*.dxf binary
+# Built files, checked by the hashes in SOURCE.json.
+vendor/cad/*.js -text
