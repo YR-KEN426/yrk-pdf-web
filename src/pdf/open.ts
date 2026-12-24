@@ -24,6 +24,8 @@ export interface OpenedPdf {
   readonly oversizedImage: Promise<void>;
   /** Made here from pictures, so the user has no such file yet. */
   readonly made?: boolean;
+  /** The file of the user, when this is a copy made here with other text. */
+  readonly original?: File;
   readonly document: PDFDocumentProxy;
   /** Rejects if the PDF worker stops while the file is open. Work waiting for it would never finish. */
   readonly workerFailed: Promise<never>;

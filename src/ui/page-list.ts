@@ -68,6 +68,11 @@ export class History {
     this.current = pages;
   }
 
+  /** Lets go of the oldest step. Returns false when there is none. */
+  forget(): boolean {
+    return !!this.#past.shift();
+  }
+
   undo(): void {
     const pages = this.#past.pop();
     if (!pages) return;

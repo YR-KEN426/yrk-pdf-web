@@ -81,6 +81,7 @@ export function askSignature(translate: (key: TranslationKey) => string): Promis
       const width = Math.min(nameInput.clientWidth - 20, 110 / typed.height, 480);
       typedPreview.width = Math.max(1, Math.round(width * density));
       typedPreview.height = Math.max(1, Math.round(width * typed.height * density));
+      typedPreview.style.width = `${width + 20}px`; // With its padding.
       const context = typedPreview.getContext('2d')!;
       context.transform(1, 0, 0, -1, typedPreview.width / 2, typedPreview.height / 2);
       drawContent(context, typed, typedPreview.width, typedPreview.height);

@@ -95,6 +95,8 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
   let current: Item | undefined;
   let viewport: PageViewport | undefined;
   let edited = false;
+  /** The tools for text take room on the screen. */
+  let textRoom = start === 'text' || start === 'amount' || entry.overlays.some(({ content }) => 'lines' in content);
   /** Pictures and fonts still being read. Confirming now would leave them out. */
   let reading = 0;
   /** Units of the screen for a point on paper. */
@@ -116,7 +118,12 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
 
   function showTextTools(): void {
     const content = current?.content;
-    textTools.hidden = !content || !('lines' in content);
+    const isText = !!content && 'lines' in content;
+    // Once there, they stay: the page below must not move under the pointer.
+    textRoom ||= isText;
+    textTools.hidden = !textRoom;
+    textTools.inert = !isText;
+    if (!isText) textInput.value = '';
     if (!content || 'bitmap' in content) return;
     const color = Object.keys(colors).find(name => colors[name]!.every((part, index) => part === content.color[index]));
     if (color) find<HTMLInputElement>(`[name="symbol-color"][value="${color}"]`).checked = true;
@@ -284,6 +291,8 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
     alert.textContent = '';
     reading++;
     confirm.disabled = true;
+    textRoom = true;
+    showTextTools();
     try {
       await loadText();
       if (signal.aborted) return;

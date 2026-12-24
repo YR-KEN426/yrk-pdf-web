@@ -1,9 +1,10 @@
 import type { TranslationKey } from '../i18n';
-import type { OpenedPdf } from '../pdf/open';
+import { maxFileBytes, type OpenedPdf } from '../pdf/open';
 import { createAsk } from './ask';
 import { createPageGrid, type PageGrid } from './page-grid';
 import { History, insert, move, pagesOf, rotate, type Pages } from './page-list';
 import { exportImages } from './export-images';
+import { editTextOf } from './edit-text-dialog';
 import { askImages } from './images-dialog';
 import { askMark } from './marks-dialog';
 import { placeOnPage, type PlaceStart } from './place-dialog';
@@ -12,7 +13,7 @@ import { askSheets } from './sheets-dialog';
 import { askSplit } from './split-dialog';
 import { Unsaved } from './unsaved';
 
-export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | PlaceStart | 'watermark' | 'edges';
+export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | 'edit' | PlaceStart | 'watermark' | 'edges';
 
 export interface Workspace {
   /** Shows the files as one list of pages. Asks first when that would drop work, and closes the new files if the user keeps the old ones. */
@@ -24,6 +25,9 @@ export interface Workspace {
   /** Updates text that depends on the open files. */
   refresh(): void;
 }
+
+/** Each change of text keeps a copy of the whole file for undo. More than this lets go of the oldest steps. */
+const [maxCopies, maxCopyBytes] = [8, 3 * maxFileBytes];
 
 export function setupWorkspace(translate: (key: TranslationKey) => string): Workspace {
   const find = <T extends HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
@@ -45,12 +49,15 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   let history: History | undefined;
   let grid: PageGrid | undefined;
   let saving: AbortController | undefined;
+  /** Copies with other text count as the file they come from. */
+  const originalOf = (pdf: OpenedPdf): File => pdf.original ?? pdf.file;
 
   function refresh(): void {
     const pages = history?.current.length;
     count.textContent = pages === undefined ? '' : translate(pages === 1 ? 'pageCountOne' : 'pageCount').replace('{n}', String(pages));
     // Never put the name in the address or the page title: the browser history keeps both.
-    const others = files.length - 1;
+    const own = new Set(files.map(originalOf));
+    const others = own.size - 1;
     name.textContent = !files.length ? '' : others
       ? translate(others === 1 ? 'fileAndOther' : 'fileAndOthers').replace('{n}', String(others)).replace('{name}', files[0]!.file.name)
       : files[0]!.file.name;
@@ -96,6 +103,15 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     const used = history.sources();
     for (const pdf of files) if (!used.has(pdf)) void pdf.close();
     files = files.filter(pdf => used.has(pdf));
+  }
+
+  /** Edits of text make copies of a file. The oldest steps go when these take too much memory. */
+  function forgetCopies(): void {
+    const heavy = (): boolean => files.length - new Set(files.map(originalOf)).size > maxCopies || files.reduce((sum, { file }) => sum + file.size, 0) > maxCopyBytes;
+    if (!history || saving || files.every(pdf => !pdf.original) || !heavy()) return;
+    while (heavy() && history.forget()) closeUnused();
+    refresh();
+    updateTools();
   }
 
   function change(pages: Pages): void {
@@ -163,6 +179,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     if (done && covers(pages)) saved.markSaved(pages);
     unsaved.changed = saved.changed;
     closeUnused();
+    forgetCopies();
     setStatus(done ? 'saved' : undefined);
   }
 
@@ -210,6 +227,31 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     } catch {
       if (history?.current === pages) await ask({ title: 'pageFailed', details: ['saveFailedDetail'] });
     }
+  }
+
+  /** Changes text that is in the file already. A copy of the file takes its place, so every tool goes on with the new text. */
+  async function editText(): Promise<void> {
+    if (!history || !grid || grid.dragging) return;
+    const pages = history.current;
+    const position = Math.max(0, pages.findIndex(page => grid!.selected.has(page.id)));
+    const { source } = pages[position]!;
+    let result: Awaited<ReturnType<typeof editTextOf>>;
+    try {
+      result = await editTextOf(pages[position]!, { position, total: pages.length }, translate);
+    } catch {
+      if (history?.current === pages) await ask({ title: 'pageFailed', details: ['saveFailedDetail'] });
+      return;
+    }
+    if (!result) return;
+    const { pdf, left } = result;
+    if (left && !await ask({ title: 'editLeftTitle', details: ['editLeft'], confirm: 'editAnyway' }) || history?.current !== pages) {
+      void pdf.close();
+      return;
+    }
+    files = [...files, pdf];
+    watchImages([pdf]);
+    change(pages.map(page => page.source === source ? { ...page, source: pdf } : page));
+    forgetCopies();
   }
 
   async function mark(kind: 'watermark' | 'edges'): Promise<void> {
@@ -264,6 +306,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   find('#export-images').addEventListener('click', () => void images());
   find('#place-content').addEventListener('click', () => void place());
   find('#add-text').addEventListener('click', () => void place('text'));
+  find('#edit-text').addEventListener('click', () => void editText());
   find('#add-signature').addEventListener('click', () => void place('signature'));
   find('#add-stamp').addEventListener('click', () => void place('stamp'));
   find('#add-watermark').addEventListener('click', () => void mark('watermark'));
@@ -288,6 +331,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
         case 'sheets': return sheets();
         case 'export': return images();
         case 'place': return place();
+        case 'edit': return editText();
         case 'text': case 'signature': case 'amount': case 'stamp': return place(tool);
         case 'watermark': case 'edges': return mark(tool);
       }
@@ -301,7 +345,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
       grid.select(added.map(page => page.id));
       grid.focus(added[0]!.id);
     },
-    get size() { return files.reduce((sum, pdf) => sum + pdf.file.size, 0); },
+    get size() { return [...new Map(files.map(pdf => [originalOf(pdf), pdf.file.size])).values()].reduce((sum, size) => sum + size, 0); },
     refresh,
   };
 }

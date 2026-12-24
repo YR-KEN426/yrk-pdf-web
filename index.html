@@ -106,6 +106,10 @@
             <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#6b4700" stroke-width="2"/><path d="M16 18h44" stroke="#d9c79a" stroke-width="3" stroke-linecap="round"/><rect x="16" y="30" width="78" height="34" rx="2" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5 4"/><path d="M28 40h18M37 40v16M54 38v20" stroke="#0e1116" stroke-width="3" stroke-linecap="round"/></svg>
             <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="text" data-i18n="addTextTool"></button></h3><p data-i18n="addTextToolDescription"></p></div>
           </li>
+          <li class="tile tile-green">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#14532d" stroke-width="2"/><path d="M16 20h60M16 60h44" stroke="#b5cfbd" stroke-width="3" stroke-linecap="round"/><path d="M16 40h50" stroke="#0e1116" stroke-width="4" stroke-linecap="round"/><path d="M72 30v20M68 30h8M68 50h8" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round"/></svg>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="edit" data-i18n="editTextTool"></button></h3><p data-i18n="editTextToolDescription"></p></div>
+          </li>
           <li class="tile tile-grey">
             <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="24" y="4" width="62" height="72" rx="4" fill="#ffffff" stroke="#3a4252" stroke-width="2"/><path d="M34 16h42M34 26h42M34 36h42M34 46h42M34 56h42" stroke="#c5cad3" stroke-width="3" stroke-linecap="round"/><path d="M34 62 76 20" stroke="#c62828" stroke-opacity=".45" stroke-width="11"/></svg>
             <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="watermark" data-i18n="watermark"></button></h3><p data-i18n="watermarkDescription"></p></div>
@@ -132,17 +136,25 @@
         <div class="container windows">
           <div class="windows-copy"><h2><span data-i18n="windowsHeading"></span> <span data-i18n="windowsUse"></span></h2><p><span data-i18n="windowsDescription"></span> <span class="nowrap" data-i18n="free"></span></p></div>
           <a class="download" href="https://pdf.yrklab.com" data-i18n="download"></a>
-          <table class="compare">
+          <!-- The roles stay when a phone shows each row as a grid. -->
+          <table class="compare" role="table">
             <caption data-i18n="compareHeading"></caption>
-            <thead><tr><th scope="col" data-i18n="compareWork"></th><th scope="col" data-i18n="compareWeb"></th><th scope="col" data-i18n="windows"></th></tr></thead>
-            <tbody>
-              <tr><th scope="row" data-i18n="compareStart"></th><td data-i18n="compareStartWeb"></td><td data-i18n="compareStartWindows"></td></tr>
-              <tr><th scope="row" data-i18n="compareTools"></th><td data-i18n="compareYes"></td><td data-i18n="compareYes"></td></tr>
-              <tr><th scope="row" data-i18n="compareKeep"></th><td class="no" data-i18n="compareNo"></td><td data-i18n="compareYes"></td></tr>
-              <tr><th scope="row" data-i18n="compareForms"></th><td class="no" data-i18n="compareNo"></td><td data-i18n="compareYes"></td></tr>
-              <tr><th scope="row" data-i18n="compareSecure"></th><td class="no" data-i18n="compareNo"></td><td data-i18n="compareYes"></td></tr>
-              <tr><th scope="row" data-i18n="compareConvert"></th><td class="no" data-i18n="compareNo"></td><td data-i18n="compareYes"></td></tr>
-              <tr><th scope="row" data-i18n="compareSign"></th><td class="no" data-i18n="compareNo"></td><td data-i18n="compareYes"></td></tr>
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" data-i18n="compareWork"></th><th role="columnheader" scope="col" data-i18n="compareWeb"></th><th role="columnheader" scope="col" data-i18n="compareStore"></th><th role="columnheader" scope="col" data-i18n="compareExe"></th><th role="columnheader" scope="col" data-i18n="comparePortable"></th></tr></thead>
+            <tbody role="rowgroup">
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareCount"></th><td role="cell" class="count" data-i18n="compareCountWeb"></td><td role="cell" class="count" data-i18n="compareCountWindows"></td><td role="cell" class="count" data-i18n="compareCountWindows"></td><td role="cell" class="count" data-i18n="compareCountWindows"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareFor"></th><td role="cell" data-i18n="compareForWeb"></td><td role="cell" data-i18n="compareForStore"></td><td role="cell" data-i18n="compareForExe"></td><td role="cell" data-i18n="compareForPortable"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareStart"></th><td role="cell" data-i18n="compareStartWeb"></td><td role="cell" data-i18n="compareStartStore"></td><td role="cell" data-i18n="compareStartExe"></td><td role="cell" data-i18n="compareStartPortable"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareWarning"></th><td role="cell" class="yes" data-i18n="compareWarningNo"></td><td role="cell" class="yes" data-i18n="compareWarningNo"></td><td role="cell" data-i18n="compareWarningExe"></td><td role="cell" data-i18n="compareWarningPortable"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareUpdate"></th><td role="cell" data-i18n="compareUpdateWeb"></td><td role="cell" data-i18n="compareUpdateStore"></td><td role="cell" data-i18n="compareUpdateExe"></td><td role="cell" data-i18n="compareUpdatePortable"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareDevice"></th><td role="cell" data-i18n="compareDeviceWeb"></td><td role="cell" data-i18n="compareDeviceWindows"></td><td role="cell" data-i18n="compareDeviceWindows"></td><td role="cell" data-i18n="compareDeviceWindows"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareBasic"></th><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareKeep"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareForms"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareConvert"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareSign"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareDrawings"></th><td role="cell" class="no" data-i18n="compareNo"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td><td role="cell" class="yes" data-i18n="compareYes"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareAll"></th><td role="cell" data-i18n="compareAllWeb"></td><td role="cell" colspan="3" aria-colspan="3" data-i18n="compareAllWindows"></td></tr>
+              <tr role="row"><th role="rowheader" scope="row" data-i18n="compareGet"></th><td role="cell" data-i18n="compareGetWeb"></td><td role="cell"><a class="get" href="https://apps.microsoft.com/detail/9NSVPM7NG1QW" data-i18n="compareGetStore"></a></td><td role="cell" colspan="2" aria-colspan="2"><a class="get" href="https://pdf.yrklab.com/compare/" data-i18n="compareGetExe"></a></td></tr>
             </tbody>
           </table>
         </div>
@@ -181,6 +193,7 @@
             <button type="button" data-page-tool="delete"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span data-i18n="deletePages"></span></button>
             <button type="button" data-page-tool="keep"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span data-i18n="keepPages"></span></button>
             <button type="button" id="add-text"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg><span data-i18n="addText"></span></button>
+            <button type="button" id="edit-text"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg><span data-i18n="editText"></span></button>
             <button type="button" id="add-signature"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"/><path d="M3 21h18"/></svg><span data-i18n="signatureTool"></span></button>
             <button type="button" id="add-stamp"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/><path d="M20 15.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1z"/><path d="M5 22h14"/></svg><span data-i18n="stampTool"></span></button>
             <button type="button" id="place-content"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg><span data-i18n="placeContent"></span></button>
@@ -306,6 +319,23 @@
           <button type="submit" class="button button-primary" data-i18n="imagesConfirm"></button>
         </div>
       </form>
+    </dialog>
+    <dialog id="edit-dialog" class="editor" aria-labelledby="edit-title">
+      <h2 id="edit-title" tabindex="-1"></h2>
+      <p id="edit-status" role="status"></p>
+      <fieldset class="text-tools" id="edit-tools" disabled>
+        <label class="edit-words"><span data-i18n="editLine"></span><input type="text" id="edit-input" maxlength="500" autocomplete="off"></label>
+        <div class="text-options">
+          <label><span data-i18n="textAlign"></span><select id="edit-align"><option value="left" data-i18n="alignLeft"></option><option value="center" data-i18n="alignCenter"></option><option value="right" data-i18n="alignRight"></option></select></label>
+          <label class="check"><input type="checkbox" id="edit-bold"> <span data-i18n="textBold"></span></label>
+          <button type="button" class="button" id="edit-restore" data-i18n="editRestore"></button>
+        </div>
+      </fieldset>
+      <div class="editor-area" id="edit-area"><div class="editor-stage" id="edit-stage"></div></div>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="edit-cancel" data-i18n="cancel"></button>
+        <button type="button" class="button button-primary" id="edit-confirm" data-i18n="editConfirm" disabled></button>
+      </div>
     </dialog>
     <dialog id="place-dialog" class="editor" aria-labelledby="place-title">
       <h2 id="place-title" tabindex="-1"></h2>

@@ -42,7 +42,7 @@ const assets: LicenseEntry[] = [
   { name: 'IBM Plex Sans Thai', license: 'OFL-1.1', files: ['src/assets/fonts/OFL.txt'] },
   { name: 'Charm', license: 'OFL-1.1', files: ['src/assets/fonts/Charm-OFL.txt'] },
   { name: 'Sarabun', license: 'OFL-1.1', files: ['src/assets/fonts/Sarabun-OFL.txt'] },
-  { name: 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x, image-plus, layout-grid, image-down, minus, type, droplet, panel-top, signature, banknote, stamp)', license: 'ISC AND MIT', files: ['src/assets/icons/LICENSE'] },
+  { name: 'Lucide 1.96.0 (plus, sun, moon, check, rotate-ccw, rotate-cw, arrow-left, arrow-right, trash-2, copy-check, undo-2, redo-2, file-plus, scissors, arrow-up, arrow-down, x, image-plus, layout-grid, image-down, minus, type, droplet, panel-top, signature, banknote, stamp, pen-line)', license: 'ISC AND MIT', files: ['src/assets/icons/LICENSE'] },
   { name: 'Adobe CMap resources (pdf.js)', license: 'BSD-3-Clause', files: ['node_modules/pdfjs-dist/cmaps/LICENSE'] },
   { name: 'Foxit Symbol and Dingbats fonts (pdf.js)', license: 'BSD-3-Clause', files: ['node_modules/pdfjs-dist/standard_fonts/LICENSE_FOXIT'] },
   { name: 'JBIG2 decoder (pdf.js)', license: 'BSD-3-Clause AND Apache-2.0', files: ['node_modules/pdfjs-dist/wasm/LICENSE_JBIG2', 'node_modules/pdfjs-dist/wasm/LICENSE_PDFJS_JBIG2'] },

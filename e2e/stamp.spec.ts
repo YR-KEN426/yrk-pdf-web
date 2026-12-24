@@ -101,3 +101,27 @@ test('does not move the choices when the fonts arrive late', async ({ page }) =>
   await expect(preview(page)).toHaveAttribute('aria-label', /^อนุมัติ/);
   expect(await places()).toEqual(before);
 });
+
+test('keeps the page and the fields in place while text tools and previews appear', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await choose(page, await pdf('A', 1));
+  let release = (): void => {};
+  let ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/Sarabun-*.ttf', async route => { await ready; await route.fallback(); });
+  const top = async (selector: string) => Math.round((await page.locator(selector).boundingBox())!.y);
+  await tool(page, th.watermark).click();
+  await page.locator('dialog[open] textarea').fill('DRAFT');
+  const fields = await top('dialog[open] .marks-fields');
+  release();
+  await expect(page.locator('dialog[open] .marks-preview canvas')).not.toHaveJSProperty('width', 300);
+  await expect(page.locator('dialog[open] [type="submit"]')).toBeEnabled();
+  expect(await top('dialog[open] .marks-fields')).toBe(fields);
+  await page.keyboard.press('Escape');
+  ready = Promise.resolve();
+  await tool(page, th.addText).click();
+  await page.locator('#text-input').fill('A');
+  const area = await top('#place-area');
+  await page.locator('[data-symbol="check"]').click();
+  expect(await top('#place-area')).toBe(area);
+  await expect(page.locator('#text-tools')).toHaveJSProperty('inert', true);
+});

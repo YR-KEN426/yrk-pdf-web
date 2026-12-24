@@ -255,7 +255,7 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
       const place = entry.marks ? `${position}/${pages.length}` : '';
       const cell = cells.get(entry.id);
       if (!cell) return Object.assign(create(entry), { place });
-      const changed = cell.entry.rotation !== entry.rotation || cell.entry.overlays !== entry.overlays || cell.entry.marks !== entry.marks || cell.place !== place;
+      const changed = cell.entry.source !== entry.source || cell.entry.rotation !== entry.rotation || cell.entry.overlays !== entry.overlays || cell.entry.marks !== entry.marks || cell.place !== place;
       cell.place = place;
       const visible = cell.visit !== undefined;
       if (changed) release(cell);
