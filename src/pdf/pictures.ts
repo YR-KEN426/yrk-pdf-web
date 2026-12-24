@@ -44,6 +44,10 @@ export function jpegOrientation(bytes: Uint8Array): number {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   try {
     for (let at = 2; view.getUint8(at) === 0xff && view.getUint8(at + 1) !== 0xda;) {
+      if (view.getUint8(at + 1) === 0xff) {
+        at++;
+        continue;
+      }
       const length = view.getUint16(at + 2);
       if (view.getUint8(at + 1) === 0xe1 && view.getUint32(at + 4) === 0x45786966) { // "Exif"
         return exifOrientation(view, at + 10);
@@ -54,17 +58,42 @@ export function jpegOrientation(bytes: Uint8Array): number {
   return 1;
 }
 
-/** Leaves out what a camera or program wrote about a JPEG, such as the place and time it was taken. The picture stays as it is. */
+/**
+ * Leaves out what a camera or program wrote about a JPEG, such as the place and time it was taken. The picture stays as it is.
+ * Phones also add more pictures after the end, with the same details in them. Those go too.
+ */
 export function withoutDetails(bytes: Uint8Array): Uint8Array {
   const parts = [bytes.subarray(0, 2)];
-  let at = 2;
-  while (at + 4 <= bytes.length && bytes[at] === 0xff && bytes[at + 1] !== 0xda && bytes[at + 1] !== 0xff) {
-    const end = at + 2 + (bytes[at + 2]! << 8 | bytes[at + 3]!);
-    // APP1 is Exif and XMP, APP13 is Photoshop, COM is a comment. Others can be needed for the colors.
-    if (![0xe1, 0xed, 0xfe].includes(bytes[at + 1]!)) parts.push(bytes.subarray(at, end));
+  const says = (at: number, text: string): boolean => [...text].every((char, index) => bytes[at + index] === char.charCodeAt(0));
+  for (let at = 2; at + 1 < bytes.length;) {
+    const marker = bytes[at + 1]!;
+    // Before a marker there can be any number of these bytes.
+    if (bytes[at] !== 0xff || marker === 0xff || !marker) {
+      at++;
+      continue;
+    }
+    if (marker === 0xd9) {
+      parts.push(bytes.subarray(at, at + 2));
+      break;
+    }
+    const alone = marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8);
+    let end = at + 2 + (alone ? 0 : Math.max(2, (bytes[at + 2] ?? 0) << 8 | (bytes[at + 3] ?? 0)));
+    if (marker === 0xda) {
+      // The picture itself goes on to the next marker.
+      while (end < bytes.length && !(bytes[end] === 0xff && bytes[end + 1]! > 0 && bytes[end + 1] !== 0xff && !(bytes[end + 1]! >= 0xd0 && bytes[end + 1]! <= 0xd7))) end++;
+    }
+    // Of what programs add, only this is needed for the size and the colors.
+    const added = (marker >= 0xe0 && marker <= 0xef) || marker === 0xfe;
+    const needed = (marker === 0xe0 && says(at + 4, 'JFIF')) || (marker === 0xe2 && says(at + 4, 'ICC_PROFILE')) || (marker === 0xee && says(at + 4, 'Adobe'));
+    if (marker === 0xe0 && needed && end - at > 18) {
+      // Behind the size there can be a small copy of the picture, maybe from before it was edited.
+      const size = bytes.slice(at, at + 18);
+      size.set([0, 16], 2);
+      size.set([0, 0], 16);
+      parts.push(size);
+    } else if (!added || needed) parts.push(bytes.subarray(at, end));
     at = end;
   }
-  parts.push(bytes.subarray(at));
   const result = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let offset = 0;
   for (const part of parts) {

@@ -159,6 +159,8 @@ export interface Assembled {
   document: PDFDocument;
   /** False when images of removed pages may still be in the file, because the content of a kept page cannot be read. */
   complete: boolean;
+  /** False when formulas of joined forms may use a field of another file, because both files had the same names. */
+  formulas: boolean;
 }
 
 /**
@@ -171,6 +173,7 @@ export function assemble(documents: PDFDocument[], plan: PagePlan[]): Assembled 
   const target = documents[order[0]!]!;
   const refs = new Map<number, PDFRef[]>();
   let complete = true;
+  let formulas = true;
   for (const source of order) {
     const document = documents[source]!;
     const pages = leaves(document);
@@ -200,12 +203,12 @@ export function assemble(documents: PDFDocument[], plan: PagePlan[]): Assembled 
     const moved = moveObjects(target, document);
     refs.set(source, own.map(ref => moved.get(ref)!));
     const added = target.context.lookup(moved.get(document.context.trailerInfo.Root as PDFRef)!) as PDFDict;
-    appendForm(target, added.get(key('AcroForm')), [...moved.values()]);
+    if (!appendForm(target, added.get(key('AcroForm')), [...moved.values()])) formulas = false;
     appendOutline(target, added.get(key('Outlines')));
     appendStructure(target, added.get(key('StructTreeRoot')), added.get(key('MarkInfo')));
     appendLayers(target, added.get(key('OCProperties')));
   }
   setPages(target, plan.map(({ source, index, rotation }) => ({ ref: refs.get(source)![index]!, rotation })));
   removeUnused(target);
-  return { document: target, complete };
+  return { document: target, complete, formulas };
 }

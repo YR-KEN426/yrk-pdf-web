@@ -27,13 +27,19 @@ function fieldName(document: PDFDocument, field: PDFDict | undefined): string {
   return name instanceof PDFString || name instanceof PDFHexString ? name.decodeText() : '';
 }
 
-/** Joins the form of an added file, already in this document. Fields with a name that is taken get a new one and keep their value. */
-export function appendForm(document: PDFDocument, addedRef: PDFObject | undefined, addedObjects: PDFRef[]): void {
+/**
+ * Joins the form of an added file, already in this document. Fields with a name that is taken get a new one and
+ * keep their value. Returns false when formulas of the added file may still ask for the old names.
+ */
+export function appendForm(document: PDFDocument, addedRef: PDFObject | undefined, addedObjects: PDFRef[]): boolean {
   const { catalog } = document;
   const added = asDict(document, addedRef);
-  if (!added) return;
+  if (!added) return true;
   const form = asDict(document, catalog.get(key('AcroForm')));
-  if (!form) return catalog.set(key('AcroForm'), addedRef!);
+  if (!form) {
+    catalog.set(key('AcroForm'), addedRef!);
+    return true;
+  }
 
   const fields = asItems(document, form.get(key('Fields')));
   const extra = asItems(document, added.get(key('Fields')));
@@ -41,6 +47,7 @@ export function appendForm(document: PDFDocument, addedRef: PDFObject | undefine
   // The form's defaults apply to every field, so an added field must carry its own.
   const defaults = ['DA', 'Q'].flatMap(name => added.has(key(name)) ? [[key(name), added.get(key(name))!] as const] : []);
   if (form.has(key('Q')) && !added.has(key('Q'))) defaults.push([key('Q'), PDFNumber.of(0)]);
+  let renamed = false;
   for (const value of extra) {
     const field = asDict(document, value);
     if (!field) continue;
@@ -49,11 +56,16 @@ export function appendForm(document: PDFDocument, addedRef: PDFObject | undefine
     if (!name) continue;
     let free = name;
     for (let number = 2; taken.has(free); number++) free = `${name}_${number}`;
-    if (free !== name) field.set(key('T'), PDFHexString.fromText(free));
+    if (free !== name) {
+      field.set(key('T'), PDFHexString.fromText(free));
+      renamed = true;
+    }
     taken.add(free);
   }
   form.set(key('Fields'), toArray(document, [...fields, ...extra]));
-  const order = [...asItems(document, form.get(key('CO'))), ...asItems(document, added.get(key('CO')))];
+  const calculated = asItems(document, added.get(key('CO')));
+  const order = [...asItems(document, form.get(key('CO'))), ...calculated];
+  const right = !renamed || !calculated.length;
   if (order.length) form.set(key('CO'), toArray(document, order));
   const flags = [form, added].map(dict => dict.get(key('SigFlags'))).filter(value => value instanceof PDFNumber);
   if (flags.length) form.set(key('SigFlags'), PDFNumber.of(flags.reduce((sum, value) => sum | value.asNumber(), 0)));
@@ -61,9 +73,12 @@ export function appendForm(document: PDFDocument, addedRef: PDFObject | undefine
   if (document.context.lookup(added.get(appearances)) === PDFBool.True) form.set(appearances, PDFBool.True);
 
   const extraResources = asDict(document, added.get(key('DR')));
-  if (!extraResources) return;
+  if (!extraResources) return right;
   const resources = asDict(document, form.get(key('DR')));
-  if (!resources) return form.set(key('DR'), extraResources);
+  if (!resources) {
+    form.set(key('DR'), extraResources);
+    return right;
+  }
   const fonts = new Map<PDFName, PDFName>();
   for (const [kind, value] of extraResources.entries()) {
     const from = asDict(document, value);
@@ -79,7 +94,7 @@ export function appendForm(document: PDFDocument, addedRef: PDFObject | undefine
       }
     }
   }
-  if (!fonts.size) return;
+  if (!fonts.size) return right;
   for (const ref of addedObjects) {
     const dict = asDict(document, ref);
     const style = document.context.lookup(dict?.get(key('DA')));
@@ -88,4 +103,5 @@ export function appendForm(document: PDFDocument, addedRef: PDFObject | undefine
       .replace(/\/([^\s()<>[\]{}/%]+)(?=(?:\s|%[^\r\n]*[\r\n])+[-+.\d]+(?:\s|%[^\r\n]*[\r\n])+Tf)/g, (all, name: string) => fonts.get(key(name))?.toString() ?? all);
     dict.set(key('DA'), PDFString.of(text));
   }
+  return right;
 }

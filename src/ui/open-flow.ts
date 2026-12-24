@@ -201,6 +201,9 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
     cancel();
   });
 
+  // Nothing of a file stays in a closed dialog.
+  dialog.addEventListener('close', () => { if (!dialog.open) passwordFile.textContent = problemFile.textContent = ''; });
+
   // Always take over file drops: the browser would otherwise leave the page to show the file.
   const hasFiles = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') ?? false;
   const highlight = (on: boolean): void => { document.body.classList.toggle('dropping', on); };

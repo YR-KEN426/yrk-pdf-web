@@ -490,6 +490,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
     for (const part of parts) part.inert = false;
     canvas.width = canvas.height = 0;
     stage.replaceChildren();
+    textInput.value = alert.textContent = '';
     dialog.close();
   }
 }

@@ -7,12 +7,13 @@ export interface ZipFile {
 
 /** Packs files as they are made. PDFs are compressed already, so they are only stored. */
 export class ZipWriter {
-  readonly #chunks: Uint8Array<ArrayBuffer>[] = [];
+  /** Blobs, because a browser can move them out of the memory. */
+  readonly #chunks: Blob[] = [];
   readonly #names = new Set<string>();
   #error: Error | undefined;
   readonly #zip = new Zip((error, chunk) => {
     if (error) this.#error = error;
-    else this.#chunks.push(chunk as Uint8Array<ArrayBuffer>);
+    else this.#chunks.push(new Blob([chunk as Uint8Array<ArrayBuffer>]));
   });
 
   add({ name, bytes }: ZipFile): void {

@@ -66,8 +66,9 @@ function pageAsDrawing(document: PDFDocument, leaf: PDFDict, box: Rect, outdated
     const annotation = asDict(document, item);
     const type = annotation?.get(key('Subtype'));
     const flags = annotation && context.lookup(annotation.get(key('F')));
-    if (!annotation || type === key('Popup') || type === key('Link') || (flags instanceof PDFNumber && flags.asNumber() & hidden)) continue;
+    if (!annotation || type === key('Popup') || (flags instanceof PDFNumber && flags.asNumber() & hidden)) continue;
     const look = appearance(document, annotation);
+    if (!look && type === key('Link')) continue; // Most links show nothing of their own.
     if (!look || (outdated && type === key('Widget'))) {
       // A field with a value but no drawing of it, or a drawing that can be old: a reader would make one, and this file cannot.
       let field: PDFDict | undefined = annotation;

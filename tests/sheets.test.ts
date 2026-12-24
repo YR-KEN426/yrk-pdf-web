@@ -100,12 +100,12 @@ test('puts turned, cropped and scaled pages the way they are shown', async () =>
 });
 
 test('keeps what comments and fields show, and says when it cannot', async () => {
-  const annotated = (look: boolean, flags = 4, again = false, value = true) => file(1, document => {
+  const annotated = (look: boolean, flags = 4, again = false, value = true, subtype = 'Widget') => file(1, document => {
     const { context } = document;
     const page = document.getPage(0);
     const form = context.register(context.stream('0 0 10 10 re f', { BBox: [0, 0, 10, 10] }));
     const field = context.register(context.obj({
-      Type: 'Annot', Subtype: 'Widget', FT: 'Tx', T: PDFString.of('f'), ...value && { V: PDFString.of('v') }, F: flags, Rect: [100, 100, 200, 200], ...look && { AP: { N: form } },
+      Type: 'Annot', Subtype: subtype, FT: 'Tx', T: PDFString.of('f'), ...value && { V: PDFString.of('v') }, F: flags, Rect: [100, 100, 200, 200], ...look && { AP: { N: form } },
     }));
     page.node.set(name('Annots'), context.obj([field]));
     document.catalog.set(name('AcroForm'), context.obj({ Fields: [field], NeedAppearances: again }));
@@ -119,6 +119,12 @@ test('keeps what comments and fields show, and says when it cannot', async () =>
   // The drawing can show an old value then.
   for (const value of [true, false]) expect(makeSheets(await annotated(true, 4, true, value), { layout: 2, paper: 'a4' })).toEqual({ complete: false });
   expect(makeSheets(await annotated(false, 4, true, false), { layout: 2, paper: 'a4' })).toEqual({ complete: true });
+  // A link can have a drawing, but most have none and show nothing.
+  for (const [look, forms] of [[true, 2], [false, 1]] as const) {
+    const link = await annotated(look, 4, false, false, 'Link');
+    expect(makeSheets(link, { layout: 2, paper: 'a4' })).toEqual({ complete: true });
+    expect((await read(link))[0]!.operators.filter(code => code === OPS.paintFormXObjectBegin)).toHaveLength(forms);
+  }
   const invisible = await annotated(true, 2);
   expect(makeSheets(invisible, { layout: 2, paper: 'a4' })).toEqual({ complete: true });
   expect((await read(invisible))[0]!.operators.filter(code => code === OPS.paintFormXObjectBegin)).toHaveLength(1);

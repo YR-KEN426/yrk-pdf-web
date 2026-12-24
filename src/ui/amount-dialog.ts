@@ -19,5 +19,5 @@ export function askAmount(start: string, translate: (key: TranslationKey) => str
       confirm.disabled = amount === undefined;
       dialog.querySelector('#amount-problem')!.textContent = amount === undefined && input.value.trim() ? translate('amountWrong') : '';
     },
-  });
+  }).finally(() => { input.value = thai.textContent = english.textContent = ''; });
 }

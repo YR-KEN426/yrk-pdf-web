@@ -127,6 +127,22 @@ describe('several files', () => {
     expect(pages[1]!.fields).toEqual({ field1_2: mark('A', 1), both_2: 'A-both' });
   });
 
+  test('says when formulas of a joined form may use the wrong fields', async () => {
+    const form = async (field: string, calculated = true) => {
+      const document = await PDFDocument.create();
+      const { context } = document;
+      const page = document.addPage([100, 100]);
+      const ref = context.register(context.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Tx', T: PDFString.of(field), Rect: [0, 0, 10, 10], P: page.ref }));
+      page.node.set(name('Annots'), context.obj([ref]));
+      document.catalog.set(name('AcroForm'), context.obj({ Fields: [ref], ...calculated && { CO: [ref] } }));
+      return document;
+    };
+    const joined = async (...files: Promise<PDFDocument>[]) => assemble(await Promise.all(files), plan([0, 1], [1, 1])).formulas;
+    expect(await joined(form('total'), form('total'))).toBe(false);
+    expect(await joined(form('total'), form('sum'))).toBe(true);
+    expect(await joined(form('total'), form('total', false))).toBe(true);
+  });
+
   test('ties every page to its own structure', async () => {
     const document = await load(await build([await richPdf('A'), await richPdf('B')], plan(1, 2, [1, 1], [1, 2])));
     const root = asDict(document, document.catalog.get(name('StructTreeRoot')))!;

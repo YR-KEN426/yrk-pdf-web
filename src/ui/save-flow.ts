@@ -1,6 +1,6 @@
 import type { TranslationKey } from '../i18n';
 import type { PagePlan } from '../pdf/assemble';
-import { problemKind, type OpenedPdf } from '../pdf/open';
+import { OpenProblem, problemKind, type OpenedPdf } from '../pdf/open';
 import type { Overlay } from '../pdf/overlays';
 import type { EditablePdf } from '../pdf/save';
 import type { SheetOptions } from '../pdf/sheet-layout';
@@ -22,6 +22,9 @@ export interface SaveOptions {
 export type Save = (pages: Pages, options: SaveOptions) => Promise<boolean>;
 
 const pdfBlob = (bytes: Uint8Array<ArrayBuffer>): Blob => new Blob([bytes], { type: 'application/pdf' });
+
+/** Pages that share a large image each get a copy of it, so a small file can become a huge one. */
+const maxZipBytes = 1024 ** 3;
 
 /** "-3" for one page, "-1-3" for pages that follow each other. */
 function pageSuffix(positions: number[]): string {
@@ -66,13 +69,15 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       const details: TranslationKey[] = [];
       if (sources.some(pdf => pdf.encrypted)) details.push('saveNoPassword');
       if (first.some(file => file.signed)) details.push('saveSignature');
-      // The first file of the result keeps its attachments. They belong to the whole document, not to a page.
-      if ((parts || sheets || pages.length < total) && first[plan[0]!.source]!.attachments) details.push('saveAttachments');
-      if (first.some((file, source) => file.attachments && source !== plan[0]!.source)) details.push('saveAttachmentsLost');
+      // The first file of each result keeps its attachments. They belong to the whole document, not to a page.
+      const results = (parts ?? [pages.map((_, position) => position)]).map(positions => positions.map(position => plan[position]!.source));
+      if ((parts || sheets || pages.length < total) && results.some(([source]) => first[source!]!.attachments)) details.push('saveAttachments');
+      if (results.some(([start, ...rest]) => rest.some(source => source !== start && first[source]!.attachments))) details.push('saveAttachmentsLost');
       if (details.length && !await ask({ title: 'saveWarning', details, confirm: 'saveAnyway' }, signal)) return false;
 
       let complete = true;
       let drawn = true;
+      let formulas = true;
       let ready: (EditablePdf | undefined)[] = first;
       const build = async (positions: number[]): Promise<Uint8Array<ArrayBuffer>> => {
         // Building changes the documents, so every new file starts from fresh ones.
@@ -86,9 +91,10 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
         ready = [];
         const unchanged = sources.length === 1 && wanted.length === total && !sheets
           && wanted.every((page, index) => page.index === index && !page.rotation && !overlays[index]!.length);
-        const result = unchanged ? { document: documents[0]!, complete: true } : assemble(documents, wanted);
+        const result = unchanged ? { document: documents[0]!, complete: true, formulas: true } : assemble(documents, wanted);
         const { document } = result;
         complete &&= result.complete;
+        formulas &&= result.formulas;
         if (pageCount(document) !== wanted.length) throw new Error('Unexpected page count');
         if (overlays.some(list => list.length)) await (await import('../pdf/overlay-writer')).addOverlays(document, overlays);
         if (sheets) drawn = (await import('../pdf/sheets')).makeSheets(document, sheets).complete;
@@ -99,6 +105,8 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       const accepted = async (): Promise<boolean> => {
         const found: TranslationKey[] = [];
         if (!complete) found.push('saveIncomplete');
+        // Fields are only drawings on sheets, so nothing is calculated there.
+        if (!formulas && !sheets) found.push('saveFormulas');
         if (!drawn) found.push('sheetsIncomplete');
         return !signal.aborted && (!found.length || await ask({ title: 'saveWarning', details: found, confirm: 'saveAnyway' }, signal));
       };
@@ -119,12 +127,15 @@ export function createSave(ask: Ask, translate: (key: TranslationKey) => string)
       }
       const { ZipWriter } = await import('../pdf/zip');
       const zip = new ZipWriter();
+      let size = 0;
       for (const [index, positions] of parts.entries()) {
         onProgress?.(index + 1, parts.length);
         await breathe();
         if (signal.aborted) return false;
         const bytes = await build(positions);
         if (signal.aborted) return false;
+        size += bytes.length;
+        if (size > maxZipBytes) throw new OpenProblem('memory');
         zip.add({ name: outputName(name, pageSuffix(positions)), bytes });
       }
       if (!await accepted()) return false;

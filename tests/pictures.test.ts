@@ -125,9 +125,12 @@ test('knows a PNG that was cut off', async () => {
 test('leaves out where and when a photo was taken, and nothing else', async () => {
   const { withoutDetails } = await import('../src/pdf/pictures');
   const part = (marker: number, text: string) => [0xff, marker, 0, text.length + 2, ...Buffer.from(text)];
-  const rest = [...part(0xdb, 'table'), 0xff, 0xda, 0, 4, 1, 2, 9, 0xff, 0xe1, 9, 0xff, 0xd9];
-  const photo = [0xff, 0xd8, ...part(0xe0, 'JFIF'), ...part(0xe1, 'Exif GPS'), ...part(0xe2, 'ICC'), ...part(0xfe, 'note'), ...rest];
-  expect([...withoutDetails(new Uint8Array(photo))]).toEqual([0xff, 0xd8, ...part(0xe0, 'JFIF'), ...part(0xe2, 'ICC'), ...rest]);
+  const rest = [...part(0xdb, 'table'), 0xff, 0xda, 0, 4, 1, 2, 9, 0xff, 0, 0xff, 0xd0, 9, 0xff, 0xd9];
+  const photo = [0xff, 0xd8, ...part(0xe0, 'JFIF'), 0xff, 0xff, ...part(0xe1, 'Exif GPS'), ...part(0xe2, 'ICC_PROFILE'), ...part(0xe2, 'MPF'), ...part(0xfe, 'note'), ...rest,
+    0xff, 0xd8, ...part(0xe1, 'Exif GPS'), 0xff, 0xd9]; // A second picture, as phones write.
+  expect([...withoutDetails(new Uint8Array(photo))]).toEqual([0xff, 0xd8, ...part(0xe0, 'JFIF'), ...part(0xe2, 'ICC_PROFILE'), ...rest]);
+  const size = [...Buffer.from('JFIF'), 0, 1, 2, 0, 0, 1, 0, 1];
+  expect([...withoutDetails(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 19, ...size, 1, 1, 7, 7, 7, ...rest]))]).toEqual([0xff, 0xd8, 0xff, 0xe0, 0, 16, ...size, 0, 0, ...rest]);
   expect(withoutDetails(new Uint8Array(photo.slice(0, 12))).length).toBeLessThanOrEqual(12);
 });
 

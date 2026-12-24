@@ -334,3 +334,46 @@ test('ignores undo while a page is being dragged, and closes files that cannot c
   await expect.poll(() => page.workers().length).toBe(1);
   expect(await read(await bytes(await save(page)))).toBe('A1@90 A2 A3');
 });
+
+test('warns about attached files that go into a part, and not about others', async ({ page }) => {
+  const document = await PDFDocument.create();
+  for (let index = 0; index < 3; index++) document.addPage([300, 400]);
+  await document.attach(new Uint8Array([1, 2, 3]), 'secret.txt', { mimeType: 'text/plain' });
+  const attached = { name: 'B.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await document.save()) };
+  await choose(page, await pdf('A', 2), attached);
+  await page.locator('#order-confirm').click();
+  await expect(cells(page)).toHaveCount(5);
+  const split = async (ranges: string) => {
+    await tool(page, th.splitFile).click();
+    await page.locator('#split-ranges').fill(ranges);
+    await page.locator('#split-confirm').click();
+  };
+  const ask = page.locator('#ask-dialog');
+  await split('3-4');
+  await expect(ask).toContainText(th.saveAttachments);
+  await expect(ask).not.toContainText(th.saveAttachmentsLost);
+  await page.keyboard.press('Escape');
+  await split('2-3');
+  await expect(ask).toContainText(th.saveAttachmentsLost);
+  await expect(ask).not.toContainText(th.saveAttachments);
+  await page.keyboard.press('Escape');
+  const download = page.waitForEvent('download');
+  await split('1-2');
+  await download;
+});
+
+test('keeps nothing of a file in the page after it is closed', async ({ page }) => {
+  await choose(page, await pdf('secret-name', 2), await pdf('other-name', 1));
+  await page.locator('#order-confirm').click();
+  await tool(page, th.addText).click();
+  await page.locator('#text-input').fill('secret words');
+  await page.locator('#place-amount').click();
+  await page.locator('#amount-input').fill('98765');
+  await page.locator('#amount-dialog [data-cancel]').click();
+  await page.locator('#place-confirm').click();
+  await page.locator('#close-file').click();
+  await page.locator('#ask-dialog').getByRole('button', { name: th.discard, exact: true }).click();
+  await expect(page.locator('#home')).toBeVisible();
+  const left = await page.evaluate(() => document.documentElement.outerHTML + [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')].map(field => field.value).join('|'));
+  for (const text of ['secret', 'other-name', '98765']) expect(left).not.toContain(text);
+});
