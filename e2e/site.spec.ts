@@ -310,6 +310,7 @@ test('compares with the Windows program in both languages', async ({ page }) => 
     await expect(cells(text.compareWarning)).toHaveText([text.compareWarningNo, text.compareWarningNo, text.compareWarningExe, text.compareWarningPortable]);
     await expect(cells(text.compareFont)).toHaveText([text.compareFontWeb, ...Array<string>(3).fill(text.compareFontWindows)]);
     await expect(cells(text.compareDrawings)).toHaveText([text.compareDrawingsWeb, text.compareDrawingsWindows]);
+    await expect(cells(text.compareSize)).toHaveText([text.compareSizeWeb, text.compareSizeWindows]);
     await expect(cells(text.compareAi)).toHaveText([text.compareAiWeb, text.compareAiWindows]);
     await expect(cells(text.compareTwo)).toHaveText([text.compareNo, text.compareYes, text.compareYes, text.compareYes]);
     await expect(cells(text.compareSign)).toHaveText([text.compareNo, text.compareYes, text.compareYes, text.compareYes]);
