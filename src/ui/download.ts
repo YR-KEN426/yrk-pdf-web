@@ -11,4 +11,4 @@ export function download(blob: Blob, name: string): void {
 /** Lets the page show how far the work is, and react to a click. */
 export const breathe = (): Promise<void> => new Promise(resolve => { setTimeout(resolve); });
 
-export const baseName = (name: string): string => name.replace(/\.pdf$/i, '') || 'document';
+export const baseName = (name: string): string => name.replace(/\.(pdf|ai)$/i, '') || 'document';

@@ -1,3 +1,4 @@
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import th from '../src/i18n/th.json' with { type: 'json' };
@@ -48,6 +49,22 @@ test('opens a PDF with a same-origin worker and leaves no trace of the name', as
   await expect(page.locator('#choose-files')).toBeFocused();
   await expect(page.locator('#file-name')).toHaveText('');
   await expect.poll(() => page.workers().length).toBe(0);
+});
+
+test('opens PDF-compatible AI and explains missing PDF content', async ({ page }) => {
+  const input = page.locator('#file-input');
+  const file = { name: 'logo.ai', mimeType: 'application/postscript', buffer: readFileSync(fixture('plain.pdf')) };
+  await input.setInputFiles(file);
+  await expectOpen(page, file.name);
+  const waiting = page.waitForEvent('download');
+  await page.getByRole('button', { name: th.savePdf }).click();
+  expect((await waiting).suggestedFilename()).toBe('logo' + th.savedSuffix + '.pdf');
+
+  const warning = await PDFDocument.create();
+  warning.addPage().drawText('Illustrator® File that was SAVED without PDF Content.');
+  await input.setInputFiles({ ...file, name: 'warning.AI', buffer: Buffer.from(await warning.save()) });
+  await expect(dialog(page).getByRole('heading', { name: th.aiWithoutPdfTitle })).toBeVisible();
+  await expect(dialog(page).getByText(th.aiWithoutPdfDetail)).toBeVisible();
 });
 
 for (const name of ['rc4-128.pdf', 'aes-128.pdf', 'aes-256.pdf']) {

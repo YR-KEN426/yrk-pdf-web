@@ -4,7 +4,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 export const maxFileBytes = 100 * 1024 * 1024;
 
 export type ProblemKind =
-  | 'corrupt' | 'unsupported' | 'tooLarge' | 'memory' | 'unreadable' | 'connection' | 'unknown';
+  | 'corrupt' | 'aiWithoutPdf' | 'unsupported' | 'tooLarge' | 'memory' | 'unreadable' | 'connection' | 'unknown';
 
 export class OpenProblem extends Error {
   constructor(readonly kind: ProblemKind, options?: ErrorOptions) {
@@ -43,6 +43,11 @@ export function hasPdfHeader(start: Uint8Array): boolean {
   return new TextDecoder('latin1').decode(start.subarray(0, 1024)).includes('%PDF-');
 }
 
+export function illustratorWarning(text: string): boolean {
+  const compact = text.replace(/[\s®]/g, '').toLowerCase();
+  return compact.includes('illustrator') && compact.includes('savedwithoutpdfcontent');
+}
+
 export function problemKind(error: unknown): ProblemKind {
   if (error instanceof OpenProblem) return error.kind;
   const { name, message } = error instanceof Error ? error : { name: '', message: String(error) };
@@ -58,7 +63,8 @@ export async function openPdf(file: File, { askPassword, signal }: OpenOptions):
   let destroy: (() => Promise<void>) | undefined;
   try {
     if (file.size > maxFileBytes) throw new OpenProblem('tooLarge');
-    if (!hasPdfHeader(new Uint8Array(await file.slice(0, 1024).arrayBuffer()))) throw new OpenProblem('unsupported');
+    const ai = /\.ai$/i.test(file.name);
+    if (!hasPdfHeader(new Uint8Array(await file.slice(0, 1024).arrayBuffer()))) throw new OpenProblem(ai ? 'aiWithoutPdf' : 'unsupported');
     if (signal.aborted) return undefined;
 
     const { loadDocument } = await import('./pdfjs');
@@ -83,7 +89,17 @@ export async function openPdf(file: File, { askPassword, signal }: OpenOptions):
     });
     const document = await Promise.race([
       // A damaged file can load and still have no readable page.
-      task.promise.then(async loaded => { (await loaded.getPage(1)).cleanup(); return loaded; }),
+      task.promise.then(async loaded => {
+        const page = await loaded.getPage(1);
+        // Illustrator writes a one-page warning when PDF compatibility is off.
+        if (ai && loaded.numPages === 1) {
+          const { items } = await page.getTextContent();
+          const text = items.map(item => 'str' in item ? item.str : '').join('');
+          if (illustratorWarning(text)) throw new OpenProblem('aiWithoutPdf');
+        }
+        page.cleanup();
+        return loaded;
+      }),
       loading.workerFailed,
       cancelled,
     ]);

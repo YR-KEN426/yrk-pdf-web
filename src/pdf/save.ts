@@ -36,10 +36,18 @@ export async function loadEditable(bytes: Uint8Array, password: string | undefin
 }
 
 export async function writePdf(document: PDFDocument): Promise<Uint8Array<ArrayBuffer>> {
+  // Illustrator would reopen its private copy of the artwork, including deleted content.
+  const piece = PDFName.of('PieceInfo');
+  for (const node of [document.catalog, ...document.getPages().map(page => page.node)]) {
+    const info = asDict(document, node.get(piece));
+    if (!info) continue;
+    info.delete(PDFName.of('Illustrator'));
+    if (!info.keys().length) node.delete(piece);
+  }
   removeUnused(document);
   return await document.save({ addDefaultPage: false, updateFieldAppearances: false }) as Uint8Array<ArrayBuffer>;
 }
 
 export function outputName(name: string, suffix: string): string {
-  return `${name.replace(/\.pdf$/i, '') || 'document'}${suffix}.pdf`;
+  return `${name.replace(/\.(pdf|ai)$/i, '') || 'document'}${suffix}.pdf`;
 }

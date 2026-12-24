@@ -11,6 +11,26 @@ const load = (bytes: Uint8Array) => PDFDocument.load(bytes, { updateMetadata: fa
 const plan = (...pages: (number | [source: number, page: number, rotation?: number])[]): PagePlan[] =>
   pages.map(page => typeof page === 'number' ? { source: 0, index: page - 1, rotation: 0 } : { source: page[0], index: page[1] - 1, rotation: page[2] ?? 0 });
 
+test.each([[plan(1, 2)], [plan(1)]])('drops Illustrator artwork on save %#', async (pages) => {
+  const source = await PDFDocument.create();
+  const { context, catalog } = source;
+  const first = source.addPage().node;
+  const second = source.addPage().node;
+  for (const [index, node] of [catalog, first, second].entries()) {
+    const data = context.register(context.stream('private artwork ' + index));
+    const info = context.obj({ Illustrator: { Private: { AIPrivateData: data } } });
+    if (node === first) info.set(name('Other'), context.obj({ Version: 1 }));
+    node.set(name('PieceInfo'), context.register(info));
+  }
+  const bytes = await build([await source.save()], pages);
+  expect(new TextDecoder().decode(bytes)).not.toContain('private artwork');
+  const saved = await load(bytes);
+  expect(saved.catalog.has(name('PieceInfo'))).toBe(false);
+  const info = asDict(saved, saved.getPage(0).node.get(name('PieceInfo')));
+  expect(info?.keys()).toEqual([name('Other')]);
+  expect(saved.getPages()[1]?.node.has(name('PieceInfo'))).toBeFalsy();
+});
+
 async function build(files: Uint8Array[], pages: PagePlan[], unreadable = false): Promise<Uint8Array> {
   const { document, complete } = assemble(await Promise.all(files.map(load)), pages);
   expect(complete).toBe(!unreadable);

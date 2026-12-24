@@ -190,7 +190,7 @@ test('home has fourteen tools, and each opens a file chooser', async ({ page }) 
     await page.getByRole('button', { name, exact: true }).click();
     const chooser = await chooserPromise;
     expect(chooser.isMultiple()).toBe(true);
-    expect(await chooser.element().getAttribute('accept')).toBe(name === th.imagesToPdf ? 'image/*' : '.pdf,application/pdf,image/*');
+    expect(await chooser.element().getAttribute('accept')).toBe(name === th.imagesToPdf ? 'image/*' : '.pdf,.ai,application/pdf,image/*');
   }
 });
 

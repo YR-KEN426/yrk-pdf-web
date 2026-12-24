@@ -3,7 +3,7 @@ import { PDFDocument } from '@cantoo/pdf-lib';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, test } from 'vitest';
 import { pdfjsAssets } from '../build/pdfjs-assets';
-import { hasPdfHeader, maxFileBytes, OpenProblem, openPdf, problemKind } from '../src/pdf/open';
+import { hasPdfHeader, illustratorWarning, maxFileBytes, OpenProblem, openPdf, problemKind } from '../src/pdf/open';
 import en from '../src/i18n/en.json';
 import th from '../src/i18n/th.json';
 
@@ -50,6 +50,18 @@ test('finds the PDF header within the first 1024 bytes', () => {
   expect(hasPdfHeader(bytes(1019))).toBe(true);
   expect(hasPdfHeader(bytes(1020))).toBe(false);
   expect(hasPdfHeader(new Uint8Array())).toBe(false);
+});
+
+test('recognizes the warning across PDF text fragments', () => {
+  expect(illustratorWarning('Adobe® Illus trator® File that was SAVED withoutPDF Content.')).toBe(true);
+  expect(illustratorWarning('Created with Adobe Illustrator')).toBe(false);
+  expect(illustratorWarning('Saved without PDF content')).toBe(false);
+});
+
+test('explains a PostScript Illustrator file', async () => {
+  const file = new File(['%!PS-Adobe-3.0'], 'old.AI');
+  const options = { askPassword: async () => undefined, signal: new AbortController().signal };
+  await expect(openPdf(file, options)).rejects.toMatchObject({ kind: 'aiWithoutPdf' });
 });
 
 test('names the reason a file did not open', () => {

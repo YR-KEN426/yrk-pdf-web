@@ -178,7 +178,7 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
       // "Choose another" after a problem goes on with what the user was doing.
       if (!dialog.contains(button)) purpose = button.dataset.chooseFile as Purpose || undefined;
       if (dialog.open) dialog.close();
-      input.accept = purpose === 'images' ? 'image/*' : '.pdf,application/pdf,image/*';
+      input.accept = purpose === 'images' ? 'image/*' : '.pdf,.ai,application/pdf,image/*';
       input.click();
     });
   }

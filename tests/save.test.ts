@@ -3,6 +3,7 @@ import { PDFDocument, PDFName, PDFString } from '@cantoo/pdf-lib';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, test } from 'vitest';
 import { loadEditable, outputName, writePdf } from '../src/pdf/save';
+import { baseName } from '../src/ui/download';
 import { Unsaved } from '../src/ui/unsaved';
 
 const read = (name: string): Uint8Array => new Uint8Array(readFileSync(`tests/fixtures/${name}`));
@@ -72,6 +73,8 @@ test('finds a digital signature, but not an empty signature field', async () => 
 
 test('names the new file', () => {
   expect(outputName('ใบเสนอราคา.PDF', '-แก้ไข')).toBe('ใบเสนอราคา-แก้ไข.pdf');
+  expect(baseName('logo.AI')).toBe('logo');
+  expect(outputName('logo.ai', '-edited')).toBe('logo-edited.pdf');
   expect(outputName('a.b', '-edited')).toBe('a.b-edited.pdf');
   expect(outputName('.pdf', '-edited')).toBe('document-edited.pdf');
 });

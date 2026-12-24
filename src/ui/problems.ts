@@ -3,6 +3,7 @@ import type { ProblemKind } from '../pdf/open';
 
 export const problems: Record<ProblemKind, [title: TranslationKey, detail: TranslationKey]> = {
   corrupt: ['corruptTitle', 'corruptDetail'],
+  aiWithoutPdf: ['aiWithoutPdfTitle', 'aiWithoutPdfDetail'],
   unsupported: ['unsupportedTitle', 'unsupportedDetail'],
   tooLarge: ['tooLargeTitle', 'tooLargeDetail'],
   memory: ['memoryTitle', 'memoryDetail'],
