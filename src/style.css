@@ -120,6 +120,7 @@ h1 { margin: 0; font-size: clamp(42px, 5.4vw, 70px); line-height: 1.16; font-wei
 [data-theme="dark"] .tile-merge p { color: var(--tile-secondary); }
 .tile-large { flex-basis: 260px; }
 .tile-large h3 { font-size: 22px; }
+.tile-wide { flex-basis: 440px; }
 .tile-blue { background: var(--blue); }
 .tile-amber { background: var(--amber); }
 .tile-green { background: var(--green); }
@@ -314,7 +315,7 @@ fieldset.text-tools { margin: 0; padding: 0; border: 0; min-width: 0; align-item
 .swatch .swatch-gray { background: #808080; }
 .viewer { width: calc(100% - 16px); }
 .viewer-sheet { min-width: 0; margin: 0; }
-.viewer-sheet select, .ruler-bar select, .ruler-bar input { min-height: 44px; max-width: 100%; padding: 0 10px; border: 1px solid var(--muted); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
+.viewer-sheet select { min-height: 44px; max-width: 100%; padding: 0 10px; border: 1px solid var(--muted); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
 .viewer .button[aria-pressed="true"], .viewer .button[aria-expanded="true"] { background: var(--text); color: var(--bg); }
 .viewer-frame { position: relative; flex: 1; min-height: 160px; }
 .viewer-area { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: var(--hero); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -338,12 +339,8 @@ fieldset.text-tools { margin: 0; padding: 0; border: 0; min-width: 0; align-item
 .layer-panel .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; }
 .layer-panel .check span { min-width: 0; overflow-wrap: anywhere; }
 .ruler-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+#viewer-ruler[aria-disabled="true"] { cursor: help; }
 .ruler-bar p { font-weight: 600; }
-.ruler-bar .unused { visibility: hidden; }
-.ruler-bar summary { min-height: 44px; line-height: 44px; cursor: pointer; }
-.ruler-bar form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ruler-bar label { margin: 0; }
-.ruler-bar input { width: 130px; }
 .viewer-help, .viewer-notes, .viewer-end { font-size: 15px; line-height: 1.4; }
 .viewer-help > :last-child { display: none; }
 @media (hover: none) and (pointer: coarse) { .viewer-help > :first-child { display: none; } .viewer-help > :last-child { display: inline; } }

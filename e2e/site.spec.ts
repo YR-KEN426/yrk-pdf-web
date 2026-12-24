@@ -179,13 +179,13 @@ test('the first page does not wait for the parts that shape Thai or read PDFs', 
   expect(loaded.filter(url => /harfbuzz|Sarabun|Charm|pdfjs|pdf-worker|\.wasm/.test(url))).toEqual([]);
 });
 
-test('home has fourteen tools, and each opens a file chooser', async ({ page }) => {
+test('home has sixteen tools, and each opens a file chooser', async ({ page }) => {
   await page.goto('/');
   const tiles = page.locator('#tools li');
-  await expect(tiles).toHaveCount(14);
-  await expect(tiles.getByRole('heading', { level: 3 })).toHaveCount(14);
-  await expect(tiles.locator('a, button, [tabindex]')).toHaveText([th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.editTextTool, th.watermark, th.edges, th.signature, th.amount, th.stamp]);
-  for (const name of [th.chooseFiles, th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.editTextTool, th.watermark, th.edges, th.signature, th.amount, th.stamp]) {
+  await expect(tiles).toHaveCount(16);
+  await expect(tiles.getByRole('heading', { level: 3 })).toHaveCount(16);
+  await expect(tiles.locator('a, button, [tabindex]')).toHaveText([th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.editTextTool, th.watermark, th.edges, th.signature, th.amount, th.stamp, th.openDrawing, th.measureDrawing]);
+  for (const name of [th.chooseFiles, th.merge, th.split, th.organize, th.imagesToPdf, th.pdfToImages, th.nup, th.symbols, th.addTextTool, th.editTextTool, th.watermark, th.edges, th.signature, th.amount, th.stamp, th.openDrawing, th.measureDrawing]) {
     const chooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name, exact: true }).click();
     const chooser = await chooserPromise;

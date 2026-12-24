@@ -16,8 +16,8 @@ const maxScale = 60;
 /** What the user set for a file stays while it is open. It never goes into a saved file. */
 const layersOf = new WeakMap<OpenedPdf, Promise<OptionalContentConfig>>();
 const scalesOfFile = new WeakMap<OpenedPdf, Promise<Scale[][]>>();
-/** Millimetres for a unit of the page, by page and part of the page. */
-const ownScales = new WeakMap<OpenedPdf, Map<string, number>>();
+/** Reading the scales takes a while in a large file. There it waits until the ruler is wanted. */
+const readAheadBytes = 10_000_000;
 
 function readScales({ file, password }: OpenedPdf): Promise<Scale[][]> {
   const read = async (): Promise<Scale[][]> => {
@@ -25,7 +25,6 @@ function readScales({ file, password }: OpenedPdf): Promise<Scale[][]> {
     const document = await PDFDocument.load(await file.arrayBuffer(), { password: password ?? '', updateMetadata: false });
     return document.getPages().map((_, index) => scalesOf(document, index));
   };
-  // Without them the user can still set a scale.
   return read().catch(() => []);
 }
 
@@ -33,7 +32,7 @@ function readScales({ file, password }: OpenedPdf): Promise<Scale[][]> {
 interface Picture { canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number; scale: number }
 
 /** Shows pages large, with zoom, layers and a ruler. Changes nothing in the file. Resolves when the user closes it. */
-export async function viewPages(pages: Pages, start: number, translate: (key: TranslationKey) => string): Promise<void> {
+export async function viewPages(pages: Pages, start: number, translate: (key: TranslationKey) => string, measure = false): Promise<void> {
   const dialog = document.querySelector<HTMLDialogElement>('#viewer-dialog')!;
   const find = <T extends Element>(selector: string): T => dialog.querySelector<T>(selector)!;
   const area = find<HTMLElement>('#viewer-area');
@@ -48,9 +47,6 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
   const rulerButton = find<HTMLButtonElement>('#viewer-ruler');
   const rulerBar = find<HTMLElement>('#ruler-bar');
   const result = find<HTMLElement>('#ruler-result');
-  const calibrate = find<HTMLDetailsElement>('#ruler-scale');
-  const lengthInput = find<HTMLInputElement>('#ruler-length');
-  const unitInput = find<HTMLSelectElement>('#ruler-unit');
   const drawing = find<SVGSVGElement>('#ruler-line');
   const label = find<HTMLElement>('#ruler-label');
   const ends = [...dialog.querySelectorAll<HTMLButtonElement>('.ruler-end')];
@@ -230,16 +226,13 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
     return [left * view.scale + view.x, top * view.scale + view.y];
   };
 
-  /** The part of the page the line is in, and the real size of a unit there, when it is known. */
-  function measured(): { part: Scale | undefined; name: string; mm: number | undefined } | 'across' | undefined {
+  /** The part of the page the line is in, when it has a scale. */
+  function measured(): Scale & { mm: number } | 'across' | 'none' | undefined {
     const [from, to] = points;
     if (!from || !to || !scales) return undefined;
     const part = scaleFor(scales, from, to);
     if (part === 'across') return part;
-    const name = `${entry.index}/${part ? scales.indexOf(part) : ''}`;
-    // In a drawing without a unit the converter guesses.
-    const known = entry.source.drawing?.unitsKnown === false ? undefined : part?.mm;
-    return { part, name, mm: ownScales.get(entry.source)?.get(name) ?? known };
+    return part?.mm === undefined ? 'none' : { ...part, mm: part.mm };
   }
 
   function showRuler(): void {
@@ -258,7 +251,7 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
       [['x1', from[0]], ['y1', from[1]], ['x2', to[0]], ['y2', to[1]]].forEach(([name, value]) => line.setAttribute(name as string, String(value)));
     }
     const found = measured();
-    if (!found || found === 'across' || found.mm === undefined) return;
+    if (!found || typeof found === 'string') return;
     label.hidden = false;
     label.textContent = lengthText(found.mm);
     [label.style.left, label.style.top] = [`${(from[0] + to[0]) / 2}px`, `${(from[1] + to[1]) / 2}px`];
@@ -273,15 +266,11 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
   function showResult(): void {
     showRuler();
     const found = measured();
-    calibrate.classList.toggle('unused', !found || found === 'across'); // It keeps its room.
     if (!found) result.textContent = translate(points.length === 2 ? 'loading' : points.length ? 'rulerSecond' : 'rulerFirst');
     else if (found === 'across') result.textContent = translate('rulerAcross');
-    else if (found.mm === undefined) {
-      result.textContent = translate('rulerNoScale');
-      calibrate.open = true;
-    } else {
-      const own = ownScales.get(entry.source)?.has(found.name);
-      const source = own ? translate('rulerOwnScale') : [found.part?.name, found.part?.ratio].filter(Boolean).join(' ');
+    else if (found === 'none') result.textContent = translate('rulerNoScaleHere');
+    else {
+      const source = [found.name, found.ratio].filter(Boolean).join(' ');
       result.textContent = translate('rulerLength').replace('{length}', lengthText(found.mm)) + (source ? ` (${source})` : '');
     }
   }
@@ -294,13 +283,33 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
     showResult();
   }
 
+  /** Why nothing on this page can be measured. Empty when it can, or while that is not known yet. */
+  function noRuler(): string {
+    if (entry.source.drawing?.unitsKnown === false) return translate('rulerNoUnit'); // The converter guesses a scale then.
+    return scales && !scales.some(({ mm }) => mm !== undefined) ? translate('rulerNoScale') : '';
+  }
+
+  /** The button stays, so people see that there is a ruler, and learn why it does not work here. */
+  function showRulerButton(): void {
+    const reason = noRuler();
+    rulerButton.title = reason;
+    if (reason) rulerButton.setAttribute('aria-disabled', 'true');
+    else rulerButton.removeAttribute('aria-disabled');
+    if (!reason || !isOn(rulerButton)) return;
+    points = [];
+    setRuler(false);
+    rulerBar.hidden = false;
+    result.textContent = reason;
+  }
+
   function setRuler(on: boolean): void {
     rulerButton.setAttribute('aria-pressed', String(on));
     area.classList.toggle('measuring', on);
     rulerBar.hidden = !on;
     if (!on) return showRuler();
     showResult();
-    void loadScales();
+    showRulerButton();
+    if (isOn(rulerButton)) void loadScales();
   }
 
   async function loadScales(): Promise<void> {
@@ -312,7 +321,8 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
     const all = await reading;
     if (visit !== own) return;
     scales = all[index] ?? [];
-    showResult();
+    if (isOn(rulerButton)) showResult();
+    showRulerButton();
   }
 
   function showLayers(): void {
@@ -373,6 +383,7 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
     layers = undefined; // Until the ones of this file are there, nothing may change those of the last one.
     showLayers();
     setRuler(isOn(rulerButton));
+    showRulerButton();
     try {
       let reading = layersOf.get(source);
       if (!reading) layersOf.set(source, reading = source.document.getOptionalContentConfig());
@@ -385,6 +396,7 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
       showLayers();
       backStale = true;
       fit();
+      if (source.file.size < readAheadBytes) void loadScales();
     } catch {
       if (visit === own) alert.textContent = translate('pageFailed');
     }
@@ -500,30 +512,26 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
   find('#layers-show').addEventListener('click', () => setAllLayers(true), { signal });
   find('#layers-hide').addEventListener('click', () => setAllLayers(false), { signal });
   sheet.addEventListener('change', () => void open(pages[Number(sheet.value)]!), { signal });
-  find('#ruler-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const found = measured();
-    const length = lengthInput.valueAsNumber * Number(unitInput.value);
-    const drawn = points.length === 2 ? distance(points[0]!, points[1]!) : 0;
-    if (!found || found === 'across') return;
-    if (!(length > 0 && Number.isFinite(length)) || !drawn) return lengthInput.focus();
-    const own = ownScales.get(entry.source) ?? new Map<string, number>();
-    ownScales.set(entry.source, own.set(found.name, length / drawn));
-    calibrate.open = false;
-    showResult();
-  }, { signal });
   find('#viewer-close').addEventListener('click', () => dialog.close(), { signal });
   let corner = { left: 0, top: 0 };
+  let windowSize = [window.innerWidth, window.innerHeight];
+  let [wide, high] = size();
   const watcher = new ResizeObserver(() => {
     const { left, top } = area.getBoundingClientRect();
     const [right, down] = [corner.left - left, corner.top - top];
     corner = { left, top };
+    const [width, height] = size();
+    const [wider, higher] = [width - wide, height - high];
+    [wide, high] = [width, height];
     if (!base) return;
     backStale = true;
+    const { innerWidth, innerHeight } = window;
+    const sameWindow = innerWidth === windowSize[0] && innerHeight === windowSize[1];
+    windowSize = [innerWidth, innerHeight];
     // The answer of the ruler can take more room. The page must not move away from under the finger then.
-    if (points.length) pan(right, down);
+    if (points.length && sameWindow) { view.x += right; view.y += down; moved(); }
     else if (whole) fit();
-    else moved();
+    else { view.x += wider / 2; view.y += higher / 2; moved(); } // What is in the middle stays there.
   });
 
   sheet.replaceChildren(...pages.map(({ source, index }, position) => {
@@ -534,9 +542,7 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
   layerPanel.hidden = true;
   layersButton.hidden = true;
   layers = undefined;
-  lengthInput.value = '';
-  calibrate.open = false;
-  setRuler(false);
+  setRuler(measure);
   const closed = new Promise<void>(resolve => { dialog.addEventListener('close', () => { if (!dialog.open) resolve(); }, { signal }); });
   dialog.showModal();
   find<HTMLElement>('#viewer-title').focus();

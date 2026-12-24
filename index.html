@@ -130,6 +130,14 @@
             <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#5c4400" stroke-width="2"/><path d="M16 18h46M16 28h34" stroke="#d8c79a" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-10 68 50)"><rect x="42" y="36" width="54" height="28" rx="4" fill="none" stroke="#c62828" stroke-width="3"/><rect x="46.5" y="40.5" width="45" height="19" fill="none" stroke="#c62828"/><path d="m60 50 6 6 12-12" fill="none" stroke="#c62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
             <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="stamp" data-i18n="stamp"></button></h3><p data-i18n="stampDescription"></p></div>
           </li>
+          <li class="tile tile-grey tile-wide">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#3a4252" stroke-width="2"/><path d="M18 16h74v48H18zM54 16v26" fill="none" stroke="#0e1116" stroke-width="2.5"/><path d="M54 50v14M18 40h20" stroke="#0e1116" stroke-width="2.5"/><path d="M54 50a14 14 0 0 1 14 14" fill="none" stroke="#1d4ed8" stroke-width="2.5"/></svg>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="view" data-i18n="openDrawing"></button></h3><p data-i18n="openDrawingDescription"></p></div>
+          </li>
+          <li class="tile tile-blue tile-wide">
+            <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><rect x="4" y="4" width="102" height="72" rx="4" fill="#ffffff" stroke="#1d3fa8" stroke-width="2"/><path d="M18 14h74v34H18zM54 14v34" fill="none" stroke="#0e1116" stroke-width="2.5"/><path d="M20 62h70" stroke="#c62828" stroke-width="3"/><path d="M18 56v12M92 56v12" stroke="#c62828" stroke-width="3" stroke-linecap="round"/></svg>
+            <div class="tile-copy"><h3><button type="button" class="tile-button" data-choose-file="measure" data-i18n="measureDrawing"></button></h3><p data-i18n="measureDrawingDescription"></p></div>
+          </li>
         </ul>
       </section>
       <section class="windows-band" id="windows">
@@ -395,15 +403,6 @@
       </div>
       <div class="ruler-bar" id="ruler-bar" hidden>
         <p id="ruler-result" role="status"></p>
-        <details id="ruler-scale">
-          <summary data-i18n="rulerSetScale"></summary>
-          <form id="ruler-form" novalidate>
-            <label for="ruler-length" data-i18n="rulerKnown"></label>
-            <input type="number" id="ruler-length" min="0" step="any" inputmode="decimal" autocomplete="off">
-            <select id="ruler-unit" data-i18n-label="rulerUnit"><option value="1" data-i18n="unitMm"></option><option value="10" data-i18n="unitCm"></option><option value="1000" data-i18n="unitM" selected></option></select>
-            <button type="submit" class="button" data-i18n="rulerUse"></button>
-          </form>
-        </details>
       </div>
       <p class="field-error" id="viewer-alert" role="alert"></p>
       <p class="viewer-notes" id="viewer-notes" hidden></p>

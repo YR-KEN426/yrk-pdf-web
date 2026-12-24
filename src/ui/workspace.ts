@@ -16,7 +16,7 @@ import { askSplit } from './split-dialog';
 import { Unsaved } from './unsaved';
 import { viewPages } from './viewer-dialog';
 
-export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | 'edit' | PlaceStart | 'watermark' | 'edges';
+export type Tool = 'merge' | 'split' | 'organize' | 'images' | 'export' | 'sheets' | 'place' | 'edit' | PlaceStart | 'watermark' | 'edges' | 'view' | 'measure';
 
 export interface Workspace {
   /** Shows the files as one list of pages. Asks first when that would drop work, and closes the new files if the user keeps the old ones. */
@@ -263,10 +263,10 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
   }
 
   /** Shows the first selected page large, with the others to choose from. */
-  async function view(): Promise<void> {
+  async function view(measure = false): Promise<void> {
     if (!history || !grid || grid.dragging) return;
     const pages = history.current;
-    await viewPages(pages, Math.max(0, pages.findIndex(page => grid!.selected.has(page.id))), translate);
+    await viewPages(pages, Math.max(0, pages.findIndex(page => grid!.selected.has(page.id))), translate, measure);
   }
 
   /** Changes text that is in the file already. A copy of the file takes its place, so every tool goes on with the new text. */
@@ -377,6 +377,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
         case 'edit': return editText();
         case 'text': case 'signature': case 'amount': case 'stamp': return place(tool);
         case 'watermark': case 'edges': return mark(tool);
+        case 'view': case 'measure': return view(tool === 'measure');
         // A drawing is opened to look at it.
         case undefined: if (pdfs.every(pdf => pdf.drawing)) return view();
       }
