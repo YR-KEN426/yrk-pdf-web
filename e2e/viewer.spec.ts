@@ -109,6 +109,7 @@ test('asks for a scale when the drawing has no unit, and keeps it while the file
   await viewer(page).getByLabel(th.rulerKnown).fill('8');
   await viewer(page).getByRole('button', { name: th.rulerUse }).click();
   await expect(viewer(page).locator('#ruler-result')).toHaveText(`${th.rulerLength.replace('{length}', '8.000 ม.')} (${th.rulerOwnScale})`);
+  await drawn(page); // The page has its place again.
   await measure(page, at(0.3), at(0.5));
   expect(Math.abs(await measured(page) - 4000)).toBeLessThan(8000 / (0.4 * box.width) * 1.5);
   await page.keyboard.press('Escape');
@@ -194,6 +195,36 @@ test('works with the keyboard alone, and keeps the canvas small at any zoom', as
   await page.keyboard.press('Escape');
   await expect(viewer(page)).toBeHidden();
   await expect(page.locator('#viewer-area > canvas')).toHaveCount(0);
+});
+
+test.describe('with a finger', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+  test('measures one line after another, and shows every button', async ({ page }) => {
+    await open(page, 'plan.dwg');
+    for (const name of [th.ruler, th.layers]) await expect(viewer(page).getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await viewer(page).getByRole('button', { name: th.ruler }).click();
+    await drawn(page);
+    const box = (await viewer(page).locator('#viewer-paper').boundingBox())!;
+    const tap = (x: number): Promise<void> => page.touchscreen.tap(box.x + box.width * x, box.y + box.height / 2);
+    await tap(0.2);
+    await tap(0.6);
+    const long = await measured(page);
+    await page.waitForTimeout(400);
+    expect(await measured(page)).toBe(long); // The click after a touch did not start a new line.
+    // A screen reader clicks without a press before it.
+    await viewer(page).locator('.ruler-end').last().evaluate(end => end.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })));
+    await expect(viewer(page).locator('#ruler-result')).toHaveText(th.rulerSecond);
+    await drawn(page);
+    await tap(0.2);
+    await expect.poll(() => measured(page)).toBeCloseTo(long, -2);
+    await page.waitForTimeout(400);
+    // A touch on an end starts the next line there.
+    await viewer(page).locator('.ruler-end').first().tap();
+    await expect(viewer(page).locator('#ruler-result')).toHaveText(th.rulerSecond);
+    await drawn(page); // The page has its place again.
+    await tap(0.8);
+    expect(Math.abs(await measured(page) / long - 0.5)).toBeLessThan(0.02);
+  });
 });
 
 test.describe('on a small screen', () => {

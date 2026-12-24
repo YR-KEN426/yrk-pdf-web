@@ -393,8 +393,11 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
   // One finger moves the page, two fingers zoom. A short touch puts a point of the ruler down.
   const fingers = new Map<number, Point>();
   let tap: Point | undefined;
+  let pressed: EventTarget | null = null;
+  let releasedAt = -Infinity;
   const at = (event: MouseEvent): Point => { const box = area.getBoundingClientRect(); return [event.clientX - box.left - area.clientLeft, event.clientY - box.top - area.clientTop]; };
   area.addEventListener('pointerdown', event => {
+    pressed = event.target;
     if (event.button || event.target instanceof Element && event.target.closest('button, #layer-panel')) return;
     area.setPointerCapture(event.pointerId);
     fingers.set(event.pointerId, at(event));
@@ -419,7 +422,7 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
   }, { signal });
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) area.addEventListener(end, event => {
     if (!fingers.delete(event.pointerId)) return;
-    if (end === 'pointerup' && tap && isOn(rulerButton)) addPoint(...tap);
+    if (end === 'pointerup' && tap && isOn(rulerButton)) { addPoint(...tap); releasedAt = event.timeStamp; }
     tap = undefined;
   }, { signal });
   area.addEventListener('wheel', event => {
@@ -464,11 +467,13 @@ export async function viewPages(pages: Pages, start: number, translate: (key: Tr
         dragged = true;
         move(old[0] + now[0] - from[0], old[1] + now[1] - from[1]);
       }, { signal: drag.signal });
-      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) end.addEventListener(name, ({ pointerId }) => { if (pointerId === event.pointerId) drag.abort(); }, { signal: drag.signal });
+      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) end.addEventListener(name, ({ pointerId, timeStamp }) => { if (pointerId !== event.pointerId) return; if (dragged) releasedAt = timeStamp; drag.abort(); }, { signal: drag.signal });
     }, { signal });
     // The next distance often starts where the last one ended.
     end.addEventListener('click', event => {
-      if (dragged && event.detail || points.length !== 2) return;
+      // The click right after moving an end, or after a touch that puts one down, is not a wish to start there.
+      // Screen readers click without a press, but later.
+      if (event.detail && (dragged || pressed !== end) && event.timeStamp - releasedAt < 300 || points.length !== 2) return;
       points = [points[index]!];
       showResult();
       ends[0]!.focus();

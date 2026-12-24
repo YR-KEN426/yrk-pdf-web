@@ -345,6 +345,8 @@ fieldset.text-tools { margin: 0; padding: 0; border: 0; min-width: 0; align-item
 .ruler-bar label { margin: 0; }
 .ruler-bar input { width: 130px; }
 .viewer-help, .viewer-notes, .viewer-end { font-size: 15px; line-height: 1.4; }
+.viewer-help > :last-child { display: none; }
+@media (hover: none) and (pointer: coarse) { .viewer-help > :first-child { display: none; } .viewer-help > :last-child { display: inline; } }
 .viewer-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
 @media (min-width: 900px) {
   /* Every tool shows: nothing tells a mouse user that a row can scroll. */
@@ -354,6 +356,10 @@ fieldset.text-tools { margin: 0; padding: 0; border: 0; min-width: 0; align-item
   /* One row for each kind of tool leaves room for the page. */
   .editor-tools, .text-options { position: relative; flex-wrap: nowrap; overflow-x: auto; padding: 5px; margin: -5px; }
   .editor-tools > *, .text-options > * { flex: none; }
+  .viewer .editor-tools { flex-wrap: wrap; gap: 8px; overflow: visible; } /* All of them fit, and a button outside the edge is not found. */
+  .viewer .editor-tools .button { padding-inline: 12px; }
+  .viewer .viewer-sheet { flex: 1 1 90px; }
+  .viewer .viewer-sheet select { width: 100%; }
   .text-options { min-width: 0; max-width: calc(100% + 10px); }
   .editor #place-help { font-size: 14px; line-height: 1.4; }
   .editor .dialog-actions { margin-top: 0; }

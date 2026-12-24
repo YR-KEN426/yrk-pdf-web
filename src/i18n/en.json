@@ -88,6 +88,7 @@
   "layersHint": "Only for viewing. The saved file stays the same.",
   "viewerDrawing": "Drawing…",
   "viewerHelp": "Drag to move. Zoom with the mouse wheel or two fingers, or use the arrow keys, + − and 0. With the ruler on, press Enter on the picture to put a point in its middle.",
+  "viewerHelpTouch": "Drag to move. Zoom with two fingers.",
   "viewerMore": "Need to measure areas or count things?",
   "viewerWindows": "Use the free Windows program",
   "rulerFirst": "Tap the first point of the distance",
