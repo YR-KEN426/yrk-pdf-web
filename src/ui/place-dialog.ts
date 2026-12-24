@@ -5,6 +5,7 @@ import { OpenProblem, maxFileBytes, problemKind } from '../pdf/open';
 import { drawContent, lineHeight, missingIn, recolored, type Overlay, type SymbolContent, type SymbolName, type TextContent } from '../pdf/overlays';
 import { readPicture } from '../pdf/pictures';
 import { askAmount } from './amount-dialog';
+import { whenCancelled, type Ask } from './ask';
 import { colors } from './colors';
 import type { PageEntry } from './page-list';
 import { problems } from './problems';
@@ -73,7 +74,7 @@ export interface PlaceOptions {
  * Lets the user put text, pictures and symbols on a page, and move, size or remove those already there. New ones also go on the
  * other pages, at the same place. Resolves to the overlays of each page that changed, or undefined when the user cancels.
  */
-export async function placeOnPage(entry: PageEntry, { number, others, all, start }: PlaceOptions, translate: (key: TranslationKey) => string): Promise<Map<number, Overlay[]> | undefined> {
+export async function placeOnPage(entry: PageEntry, { number, others, all, start }: PlaceOptions, translate: (key: TranslationKey) => string, ask: Ask): Promise<Map<number, Overlay[]> | undefined> {
   const dialog = document.querySelector<HTMLDialogElement>('#place-dialog')!;
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector<T>(selector)!;
   const area = find('#place-area');
@@ -99,6 +100,8 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
   let textRoom = start === 'text' || start === 'amount' || entry.overlays.some(({ content }) => 'lines' in content);
   /** Pictures and fonts still being read. Confirming now would leave them out. */
   let reading = 0;
+  /** Things the user chose that are not on the page yet. */
+  let coming = 0;
   /** Units of the screen for a point on paper. */
   let scale = 1;
   let text: typeof import('../thai/text-box') | undefined;
@@ -193,6 +196,14 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
   }
 
   const isBlank = ({ content }: Item): boolean => 'lines' in content && !content.text.trim();
+
+  /** What was there before, as it was. */
+  let before: Item[] = [];
+  function hasChanges(): boolean {
+    const old = items.filter(item => !item.added);
+    return coming > 0 || items.some(item => item.added && !isBlank(item)) || old.length !== before.length
+      || old.some((item, index) => (['content', 'x', 'y', 'width', 'height'] as const).some(name => item[name] !== before[index]![name]));
+  }
 
   function remove(item: Item): void {
     if (!item.added || !isBlank(item)) edited = true;
@@ -290,6 +301,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
   async function addText(written = ''): Promise<void> {
     alert.textContent = '';
     reading++;
+    if (written) coming++;
     confirm.disabled = true;
     textRoom = true;
     showTextTools();
@@ -305,6 +317,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
       if (!signal.aborted) alert.textContent = translate(problems[problemKind(error)][0]);
     } finally {
       reading--;
+      if (written) coming--;
       if (!signal.aborted) confirm.disabled = reading > 0;
     }
   }
@@ -343,6 +356,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
   async function addPicture(file: File, wanted?: number): Promise<void> {
     alert.textContent = '';
     reading++;
+    coming++;
     confirm.disabled = true;
     try {
       if (file.size > maxFileBytes) throw new OpenProblem('tooLarge');
@@ -360,6 +374,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
       alert.textContent = translate(kind === 'unsupported' || kind === 'corrupt' ? 'pictureUnreadable' : problems[kind][0]);
     } finally {
       reading--;
+      coming--;
       if (!signal.aborted) confirm.disabled = reading > 0;
     }
   }
@@ -406,10 +421,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
   find('#place-title').focus();
 
   // Works at any time, also while a page is being read.
-  const cancelled = new Promise<undefined>(resolve => {
-    find('#place-cancel').addEventListener('click', () => resolve(undefined), { signal });
-    dialog.addEventListener('cancel', event => { event.preventDefault(); resolve(undefined); }, { signal });
-  });
+  const { cancelled, dropped } = whenCancelled(dialog, find('#place-cancel'), hasChanges, ask, signal);
   const confirmed = new Promise<true>(resolve => { confirm.addEventListener('click', () => resolve(true), { signal }); });
   const parts = [area, find('.editor-tools'), textTools];
   const canvas = document.createElement('canvas');
@@ -444,6 +456,7 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
       const [x, y] = viewport.convertToViewportPoint(old.x, old.y) as [number, number];
       add(old.content, { x, y, width: old.width * size, height: old.height * size, turned: mod(viewport.rotation - old.turn), added: false });
     }
+    before = items.map(item => ({ ...item }));
     for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-symbol]')) {
       const symbol = button.dataset.symbol as SymbolName;
       drawItem(button.querySelector('canvas')!, { content: { symbol, color: colors.black! }, width: 24, height: 24, turned: 0 });
@@ -492,7 +505,10 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
     const accepted = await Promise.race([confirmed, cancelled]);
     for (const part of parts) part.inert = true;
     confirm.disabled = true;
-    return accepted && edited ? await Promise.race([result(), cancelled]) : undefined;
+    if (!accepted || !edited) return undefined;
+    const changed = await Promise.race([result(), cancelled]);
+    // The pages can be ready while the question is still open.
+    return await dropped() ? undefined : changed;
   } finally {
     listeners.abort();
     await stopDrawing?.();

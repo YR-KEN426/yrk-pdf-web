@@ -16,6 +16,10 @@ test.each([
   ['999999999999999.99', 'Nine Hundred Ninety-Nine Trillion Nine Hundred Ninety-Nine Billion Nine Hundred Ninety-Nine Million Nine Hundred Ninety-Nine Thousand Nine Hundred Ninety-Nine Baht and Ninety-Nine Satang'],
 ])('writes %s in English', (typed, words) => expect(amountInEnglish(parseAmount(typed)!)).toBe(words));
 
-test.each(['', ' ', 'abc', '12 34x', '.', '-', '1.2.3', '1e5', '1000000000000000', '999999999999999.995'])('does not read "%s"', typed => {
+test.each(['1,2 34', '1,2฿34', '1, 234', '1250,50', '1,25', '1,2345', '12,34,567', ',5', '1,250,5', '1.250,50', '', ' ', 'abc', '12 34x', '.', '-', '1.2.3', '1e5', '1000000000000000', '999999999999999.995'])('does not read "%s"', typed => {
   expect(parseAmount(typed)).toBeUndefined();
+});
+
+test('reads commas between thousands', () => {
+  expect(['1,250', '1,250.5', '12,345,678', '฿ 1,250.50 บาท', '-1,000'].map(parseAmount)).toEqual([125000n, 125050n, 1234567800n, 125050n, -100000n]);
 });

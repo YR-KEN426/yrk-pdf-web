@@ -18,6 +18,32 @@ export interface LineChange {
   readonly align: TextContent['align'];
 }
 
+const fits = new WeakMap<TextLine, number>();
+
+/**
+ * How much smaller the new font has to be to look as large as the old one. Many Thai fonts, such as Cordia New and TH Sarabun
+ * New, draw small letters for their size. Letters that are wider than ours stay as they are: they may be wide by design.
+ */
+function fitOf(line: TextLine, fonts: Fonts): number {
+  let fit = fits.get(line);
+  if (fit === undefined) {
+    const font = fonts[line.bold ? 'bold' : 'regular'];
+    // A font counts for as many letters as it shows in the line.
+    const shown = new Map<ReadonlyMap<string, number>, number>();
+    for (const { letters, text } of line.glyphs) if (letters?.size && text.trim()) shown.set(letters, (shown.get(letters) ?? 0) + 1);
+    let [sum, count] = [0, 0];
+    for (const [letters, times] of shown) {
+      const old = [...letters.values()].reduce((all, width) => all + width, 0);
+      const own = [...letters.keys()].reduce((all, letter) => all + naturalWidth(font, letter), 0);
+      sum += old / own * times;
+      count += times;
+    }
+    fit = count ? Math.max(0.5, Math.min(1, sum / count)) : 1;
+    fits.set(line, fit);
+  }
+  return fit;
+}
+
 /** The new text, where the old line is. It keeps the start, the middle or the end of the line. */
 export function replacement(line: TextLine, { text, bold, align }: LineChange, fonts: Fonts): Overlay & { content: TextContent } | undefined {
   if (!text.trim()) return undefined;
@@ -26,7 +52,8 @@ export function replacement(line: TextLine, { text, bold, align }: LineChange, f
   const width = naturalWidth(font, text) + 0.001;
   const content = layText(fonts, { text, weight, color: line.color, align: 'left' }, width);
   const height = lineHeight(font);
-  const { size, angle, length } = line;
+  const { angle, length } = line;
+  const size = line.size * fitOf(line, fonts);
   const along = align === 'left' ? width * size / 2 : align === 'center' ? length / 2 : length - width * size / 2;
   const up = (font.ascent / font.unitsPerEm - height / 2) * size;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];

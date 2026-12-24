@@ -220,7 +220,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     const chosen = selected.size ? pages.filter(page => selected.has(page.id)) : pages.slice(0, 1);
     const [first, ...others] = chosen;
     try {
-      const changed = await placeOnPage(first!, { number: pages.indexOf(first!) + 1, others, all: pages, start }, translate);
+      const changed = await placeOnPage(first!, { number: pages.indexOf(first!) + 1, others, all: pages, start }, translate, ask);
       if (!changed || history?.current !== pages) return;
       const same = [...changed].every(([id, overlays]) => !overlays.length && !pages.find(page => page.id === id)!.overlays.length);
       if (!same) change(pages.map(page => changed.has(page.id) ? { ...page, overlays: changed.get(page.id)! } : page));
@@ -237,7 +237,7 @@ export function setupWorkspace(translate: (key: TranslationKey) => string): Work
     const { source } = pages[position]!;
     let result: Awaited<ReturnType<typeof editTextOf>>;
     try {
-      result = await editTextOf(pages[position]!, { position, total: pages.length }, translate);
+      result = await editTextOf(pages[position]!, { position, total: pages.length }, translate, ask);
     } catch {
       if (history?.current === pages) await ask({ title: 'pageFailed', details: ['saveFailedDetail'] });
       return;

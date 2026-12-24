@@ -80,7 +80,18 @@ test('says what is wrong, gives the old text back, and changes nothing on cancel
   await expect(confirm).toBeDisabled();
   await dialog(page).locator('#edit-input').fill('');
   await expect(confirm).toBeEnabled();
-  await page.keyboard.press('Escape');
+  // Work is not dropped without a question, however often Escape is pressed.
+  const ask = page.locator('#ask-dialog');
+  for (let round = 0; round < 2; round++) {
+    await page.keyboard.press('Escape');
+    await expect(ask).toContainText(th.discardEditTitle);
+    await page.keyboard.press('Escape');
+    await expect(ask).toBeHidden();
+    await expect(dialog(page)).toBeVisible();
+    await expect(confirm).toBeEnabled();
+  }
+  await dialog(page).locator('#edit-cancel').click();
+  await page.locator('#ask-confirm').click();
   await expect(dialog(page)).toBeHidden();
   await expect(tool(page, th.undo)).toHaveAttribute('aria-disabled', 'true');
 });
@@ -131,4 +142,33 @@ test('works with other files and tools, and on a phone', async ({ page }) => {
   await expect(dialog(page)).toBeHidden();
   await expect(page.locator('#file-name')).toHaveText(name!);
   expect(await read(await bytes(await save(page)))).toBe('Quotation One1,250.00สมมติ Quotation TwoTest Person1,250.00 B1');
+});
+
+test('waits for the answer when the file gets ready while the question is open', async ({ page }) => {
+  let release = (): void => {};
+  await page.exposeFunction('held', () => new Promise<void>(resolve => { release = resolve; }));
+  await choose(page, await quotation());
+  for (const answer of ['#ask-confirm', '#ask-cancel']) {
+    await tool(page, th.editText).click();
+    await line(page, 'Test Person').click();
+    await dialog(page).locator('#edit-input').fill('Changed');
+    // The new file is read again before it is used.
+    await page.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, ...all: unknown[]) {
+        Worker.prototype.postMessage = post;
+        void (window as unknown as { held(): Promise<void> }).held().then(() => (post as (...all: unknown[]) => void).apply(this, all));
+      } as typeof post;
+    });
+    await dialog(page).locator('#edit-confirm').click();
+    await expect(dialog(page).locator('#edit-status')).toHaveText(th.editWorking);
+    await dialog(page).locator('#edit-cancel').click();
+    await expect(page.locator('#ask-dialog')).toBeVisible();
+    release();
+    await page.waitForTimeout(1500);
+    await expect(page.locator('#ask-dialog')).toBeVisible();
+    await page.locator(answer).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(tool(page, th.undo)).toHaveAttribute('aria-disabled', String(answer === '#ask-confirm'));
+  }
 });

@@ -2,7 +2,7 @@ import { PDFDocument } from '@cantoo/pdf-lib';
 import { expect, test, type Page } from '@playwright/test';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import th from '../src/i18n/th.json' with { type: 'json' };
-import { bytes, cells, choose, pdf, save, tool, watchPage } from './helpers';
+import { bytes, cells, choose, pdf, read, save, tool, watchPage } from './helpers';
 
 const problems = watchPage();
 
@@ -91,7 +91,13 @@ test('an empty text changes nothing, and letters without a shape are named', asy
   await expect(dialog.locator('#place-alert')).toContainText('漢');
   await dialog.locator('#text-input').fill('ก');
   await expect(dialog.locator('#place-alert')).toBeEmpty();
+  const ask = page.locator('#ask-dialog');
   await page.keyboard.press('Escape');
+  await expect(ask).toContainText(th.discardEditTitle);
+  await page.locator('#ask-cancel').click();
+  await expect(dialog.locator('#text-input')).toHaveValue('ก');
+  await dialog.locator('#place-cancel').click();
+  await page.locator('#ask-confirm').click();
   await expect(dialog).toBeHidden();
   await expect(page.locator('#unsaved')).toBeHidden();
 });
@@ -169,4 +175,25 @@ test('says so when the fonts cannot be loaded, and works once they can', async (
   await page.locator('#place-text').click();
   await expect(page.locator('#text-input')).toBeFocused();
   problems.splice(0, problems.length, ...problems.filter(problem => !problem.includes('503'))); // The browser logs the failed requests.
+});
+
+test('asks before a change to something already on the page is dropped', async ({ page }) => {
+  await choose(page, await pdf('A', 1));
+  const dialog = page.locator('#place-dialog');
+  await tool(page, th.addText).click();
+  await dialog.locator('#text-input').fill('เดิม');
+  await dialog.locator('#place-confirm').click();
+  await expect(dialog).toBeHidden();
+  // Only looking at it is no change.
+  await tool(page, th.placeContent).click();
+  await dialog.locator('.placed').click();
+  await dialog.locator('#place-cancel').click();
+  await expect(dialog).toBeHidden();
+  await tool(page, th.placeContent).click();
+  await dialog.locator('.placed').click();
+  await dialog.locator('#place-remove').click();
+  await dialog.locator('#place-cancel').click();
+  await page.locator('#ask-confirm').click();
+  await expect(dialog).toBeHidden();
+  expect(await read(await bytes(await save(page)))).toBe('A1เดิม');
 });

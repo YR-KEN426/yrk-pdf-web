@@ -7,12 +7,17 @@ const ones = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Ei
 const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 const scales = ['', ' Thousand', ' Million', ' Billion', ' Trillion'];
 
-/** Reads an amount typed by hand: "10,000", "1234.50", "฿500", "๑๒๓ บาท". More than two decimals are rounded. */
+/**
+ * Reads an amount typed by hand: "10,000", "1234.50", "฿500", "๑๒๓ บาท". More than two decimals are rounded.
+ * A comma has to stand between thousands. "1250,50" may be meant as 1250.50, and must not turn into 125,050.
+ */
 export function parseAmount(text: string): bigint | undefined {
-  const number = text.replace(/[๐-๙]/g, digit => String(digit.charCodeAt(0) - 0x0e50)).replace(/[\s,฿]/g, '').replace(/(บาท|THB|baht)$/i, '');
-  const match = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(number);
+  if (/,/.test(text) && /[\d๐-๙][\s฿]+[,\d๐-๙]|,[\s฿]/.test(text)) return undefined;
+  const number = text.replace(/[๐-๙]/g, digit => String(digit.charCodeAt(0) - 0x0e50)).replace(/[\s฿]/g, '').replace(/(บาท|THB|baht)$/i, '');
+  const match = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d*))?$/.exec(number);
   if (!match || !(match[2] || match[3])) return undefined;
-  const [, sign, whole = '', part = ''] = match;
+  const [, sign, grouped = '', part = ''] = match;
+  const whole = grouped.replaceAll(',', '');
   const amount = BigInt(whole + part.slice(0, 2).padEnd(2, '0')) + (Number(part[2] ?? 0) >= 5 ? 1n : 0n);
   if (amount >= 10n ** 17n) return undefined; // The words end at trillions.
   return sign === '-' ? -amount : amount;

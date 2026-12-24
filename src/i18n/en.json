@@ -96,6 +96,7 @@
   "saveFailedDetail": "It can be viewed, but part of it is damaged or not supported yet, so no new file was made. The original is unchanged.",
   "unsaved": "Not downloaded yet",
   "discardTitle": "Discard work you have not downloaded?",
+  "discardEditTitle": "Discard what you did in this window?",
   "discardDetail": "Your changes will be lost and cannot be recovered.",
   "discard": "Discard",
   "largeImage": "This file has a very large image. It is not shown in the pages on screen, but a saved file still has it.",

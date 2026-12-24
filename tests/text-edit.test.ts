@@ -6,7 +6,7 @@ import { assemble } from '../src/pdf/assemble';
 import { asDict, removeUnused } from '../src/pdf/objects';
 import { UnreadablePage, alignmentOf, bytesToText, readPageText, tokenize } from '../src/pdf/page-text';
 import { changeLines, withoutLines } from '../src/pdf/text-edit';
-import { loadFonts, type Fonts } from '../src/thai/text-box';
+import { loadFonts, naturalWidth, type Fonts } from '../src/thai/text-box';
 
 let fonts: Fonts;
 beforeAll(async () => {
@@ -191,4 +191,65 @@ test('does not guess widths, and knows text that cuts off what follows', async (
     asDict({ context } as PDFDocument, resources.get('Font'))!.set(PDFName.of('F5'), context.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'MacRomanEncoding' }));
   });
   expect(lines.map(line => line.refusal)).toEqual(['unreadable', 'style', 'hidden', undefined]);
+});
+
+test('keeps cells apart, by the room between them or by a border', async () => {
+  const cells = (draw: string, gap: number) => textOf(`${draw} BT /F1 10 Tf 50 200 Td (Item) Tj ET BT /F1 10 Tf ${50 + 19.45 + gap} 200 Td (Price) Tj ET`);
+  const texts = async (...args: Parameters<typeof cells>) => (await cells(...args)).lines.map(line => line.text);
+  expect(await texts('', 8)).toEqual(['Item', 'Price']);
+  expect(await texts('', 3)).toEqual(['Item Price']);
+  // A frame, a line and a thin filled shape between the words. Also a frame drawn from its right side.
+  for (const border of ['45 195 24.9 15 re S', '70 190 m 70 215 l S', '69.5 190 1 25 re f', '70 190 m 70.5 190 l 70.5 215 l 70 215 l h f', '45 195 m 70 195 l 70 210 l 45 210 l s']) {
+    expect(await texts(border, 3)).toEqual(['Item', 'Price']);
+  }
+  // Close to the border.
+  expect(await texts('70 190 m 70 215 l S', 1)).toEqual(['Item', 'Price']);
+  // Below, elsewhere, not painted, the background of a word, and cut off.
+  for (const other of ['q 0 0 100 100 re W n 70 190 m 70 215 l S Q', '70 175 m 70 225 115 175 y S', '70 190 m 50 190 l 50 215 l 70 215 l 100 100 m 120 100 l s', '45 198 60 .5 re f', '70 100 25 15 re S', '70 190 1 25 re n', '69 195 30 15 re f']) expect(await texts(other, 3)).toEqual(['Item Price']);
+  // In a layer that shows, and in one that does not.
+  for (const [state, found] of [[{ OFF: 1 }, ['Item Price']], [{}, ['Item', 'Price']], [{ BaseState: 'OFF' }, ['Item Price']], [{ BaseState: 'OFF', ON: 1 }, ['Item', 'Price']]] as const) {
+    const { lines } = await textOf('/OC /Guides BDC 70 190 m 70 215 l S EMC BT /F1 10 Tf 50 200 Td (Item) Tj ET BT /F1 10 Tf 72.45 200 Td (Price) Tj ET', ({ context, catalog }, resources) => {
+      const layer = context.register(context.obj({ Type: 'OCG', Name: PDFString.of('Guides') }));
+      resources.set('Properties', context.obj({ Guides: layer }));
+      catalog.set(PDFName.of('OCProperties'), context.obj({ OCGs: [layer], D: Object.fromEntries(Object.entries(state).map(([name, value]) => [name, value === 1 ? [layer] : context.register(PDFName.of(value))])) }));
+    });
+    expect(lines.map(line => line.text)).toEqual(found);
+  }
+  // On a turned page, a line and a thin filled shape.
+  for (const border of ['70 190 m 70 215 l S', '69.5 190 1 25 re f']) {
+    const { lines } = await textOf(`.7071 .7071 -.7071 .7071 200 -50 cm ${border} BT /F1 10 Tf 50 200 Td (Item) Tj ET BT /F1 10 Tf 72.45 200 Td (Price) Tj ET`);
+    expect(lines.map(line => line.text)).toEqual(['Item', 'Price']);
+  }
+  // Words of one line that fills its column.
+  const { lines } = await textOf('BT /F1 10 Tf 50 200 Td (Far ) Tj 28 0 Td (apart) Tj ET');
+  expect(lines.map(line => line.text)).toEqual(['Far apart']);
+});
+
+test('writes as large as the old font looks', async () => {
+  const widths = (scale: number) => ({ context }: PDFDocument, resources: Map<string, PDFObject>) => {
+    const list = asDict({ context } as PDFDocument, resources.get('Font'))!;
+    list.set(PDFName.of('F6'), context.obj({
+      Type: 'Font', Subtype: 'TrueType', BaseFont: 'Small', Encoding: 'WinAnsiEncoding', FirstChar: 97, LastChar: 101,
+      Widths: [...'abcde'].map(letter => Math.round(naturalWidth(fonts.regular, letter) * 1000 * scale)),
+    }));
+  };
+  for (const [scale, size, old] of [[0.7, 14, 'abcde'], [1, 20, 'abcde'], [1.3, 20, 'abcde'], [0.1, 10, 'abcde'], [0.7, 14, 'aaaa']] as const) {
+    const document = await made(`BT /F6 20 Tf 50 200 Td (${old}) Tj ET`, widths(scale));
+    // The same size each time a line is changed.
+    for (const text of ['ข้อความ', 'ใหม่กว่า']) {
+      const lines = readPageText(document, document.getPage(0).node).lines;
+      await changeLines(document, 0, [{ line: 0, text, bold: false, align: 'left' }], fonts);
+      expect(lines).toHaveLength(1);
+      expect(readPageText(document, document.getPage(0).node).lines[0]!.size).toBeCloseTo(size, 0);
+    }
+  }
+});
+
+test('reads a page with very many drawn lines quickly', async () => {
+  const drawn = Array.from({ length: 50_000 }, (_, at) => `${300 + at % 90} 10 m ${300 + at % 90} 20 l S`).join('\n');
+  const words = Array.from({ length: 1000 }, (_, at) => `BT /F1 2 Tf ${10 + at % 20 * 5} ${290 - Math.floor(at / 20) * 5} Td (a) Tj 1.6 0 Td (b) Tj ET`).join('\n');
+  const document = await made(`${drawn}\n${words}`);
+  const start = performance.now();
+  expect(readPageText(document, document.getPage(0).node).glyphs).toHaveLength(2000);
+  expect(performance.now() - start).toBeLessThan(2500);
 });

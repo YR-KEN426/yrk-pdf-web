@@ -203,3 +203,22 @@ test('says that a giant image is not shown, and keeps it in the saved file', asy
   await expect(page.locator('.page.drawn')).toHaveCount(3);
   await expect(page.getByText(th.largeImage)).toBeHidden();
 });
+
+test('asks about unfinished work while a save warning waits', async ({ page }) => {
+  let release = (): void => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/assets/save-*.js', async route => { await held; await route.continue(); });
+  await choose(page, 'owner-only.pdf');
+  await save(page).click();
+  await page.locator('#add-text').click();
+  const dialog = page.locator('#place-dialog');
+  await dialog.locator('#text-input').fill('A');
+  release();
+  await page.waitForResponse('**/assets/save-*.js');
+  await page.waitForTimeout(500);
+  await dialog.locator('#place-cancel').click();
+  await expect(page.locator('#ask-dialog')).toContainText(th.discardEditTitle);
+  await page.locator('#ask-confirm').click();
+  await expect(dialog).toBeHidden();
+  await expect(ask(page).getByText(th.saveNoPassword)).toBeVisible();
+});

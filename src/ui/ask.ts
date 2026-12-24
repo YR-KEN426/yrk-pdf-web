@@ -7,7 +7,41 @@ export interface Question {
   confirm?: TranslationKey;
 }
 
-export type Ask = (question: Question, signal?: AbortSignal) => Promise<boolean>;
+/** `over` is the open dialog a question is about. That question shows at once, on top of it: others wait until it closes. */
+export type Ask = (question: Question, signal?: AbortSignal, over?: HTMLDialogElement) => Promise<boolean>;
+
+export interface Leaving {
+  /** Resolves when the user cancels the dialog, and confirms that when work would get lost. */
+  cancelled: Promise<undefined>;
+  /** Waits for the answer when the question is open. True when the user drops the work. */
+  dropped(): Promise<boolean>;
+}
+
+/** Lets the user cancel a dialog with its button or Escape. While `unsaved` says that work would get lost, a question comes first. */
+export function whenCancelled(dialog: HTMLDialogElement, button: HTMLElement, unsaved: () => boolean, ask: Ask, signal: AbortSignal): Leaving {
+  let answer: Promise<boolean> | undefined;
+  const cancelled = new Promise<undefined>(resolve => {
+    const leave = async (): Promise<void> => {
+      if (answer) return;
+      if (unsaved()) {
+        answer = ask({ title: 'discardEditTitle', details: ['discardDetail'], confirm: 'discard' }, signal, dialog);
+        const sure = await answer;
+        if (signal.aborted) return;
+        if (!sure) {
+          answer = undefined;
+          if (!dialog.open) dialog.showModal();
+          return;
+        }
+      }
+      resolve(undefined);
+    };
+    button.addEventListener('click', () => void leave(), { signal });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); void leave(); }, { signal });
+    // Browsers can close a dialog at a second Escape in a row, whatever the page wants.
+    dialog.addEventListener('close', () => { if (!dialog.open) void leave(); }, { signal });
+  });
+  return { cancelled, dropped: async () => await answer ?? false };
+}
 
 /** A dialog for warnings and problems. Resolves to true only when the user chooses to go on. */
 export function createAsk(translate: (key: TranslationKey) => string): Ask {
@@ -22,15 +56,17 @@ export function createAsk(translate: (key: TranslationKey) => string): Ask {
     element.textContent = translate(key);
   }
 
-  /** Resolves when no other dialog is open, so two never stack. */
+  /** Resolves when no other dialog is open, so two never stack by accident. */
   async function turn(signal?: AbortSignal): Promise<void> {
     let other: HTMLDialogElement | null;
     while (!signal?.aborted && (other = document.querySelector<HTMLDialogElement>('dialog[open]'))) {
       const open = other;
+      const listeners = new AbortController();
       await new Promise<unknown>(resolve => {
-        open.addEventListener('close', resolve, { once: true });
-        signal?.addEventListener('abort', resolve, { once: true });
+        open.addEventListener('close', resolve, { signal: listeners.signal });
+        signal?.addEventListener('abort', resolve, { signal: listeners.signal });
       });
+      listeners.abort();
     }
   }
 
@@ -56,13 +92,15 @@ export function createAsk(translate: (key: TranslationKey) => string): Ask {
     confirm.addEventListener('click', () => finish(true), options);
     cancel.addEventListener('click', () => finish(false), options);
     dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); }, options);
+    dialog.addEventListener('close', () => { if (!dialog.open) finish(false); }, options);
     signal?.addEventListener('abort', () => finish(false), options);
     dialog.showModal();
     title.focus();
   });
 
   let last: Promise<unknown> = Promise.resolve();
-  return (question, signal) => {
+  return (question, signal, over) => {
+    if (over) return dialog.open ? Promise.resolve(false) : show(question, signal);
     // One question at a time: two that wait for the same dialog must not share an answer.
     const answer = last.then(() => turn(signal)).then(() => show(question, signal));
     last = answer;

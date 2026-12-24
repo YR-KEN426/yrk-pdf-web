@@ -243,6 +243,8 @@ interface Glyph {
   readonly clip: string;
   /** The marked content it is in. Programs mark each cell and paragraph on its own. */
   readonly block: number;
+  /** The widths of the letters its font shows on this page, in parts of the font size. */
+  readonly letters?: ReadonlyMap<string, number>;
   readonly refusal?: Refusal;
 }
 
@@ -281,6 +283,15 @@ export interface PageText {
 type Point = [number, number];
 /** The smallest and the largest corner. */
 type Box = [Point, Point];
+/** A drawn straight line, such as the border of a cell. */
+type Rule = [Point, Point];
+interface Shape {
+  points: Point[];
+  curved: boolean;
+}
+const lengthOf = ([from, to]: Rule): number => Math.hypot(to[0] - from[0], to[1] - from[1]);
+/** Letters that stand on their own, so that their width says how large a font looks. */
+const plainLetter = /^[A-Za-z0-9\u0e01-\u0e30\u0e32\u0e40-\u0e46\u0e50-\u0e59]$/;
 
 const boxAround = (points: Point[]): Box => points.reduce<Box>(([low, high], [x, y]) => [[Math.min(low[0], x), Math.min(low[1], y)], [Math.max(high[0], x), Math.max(high[1], y)]], [[Infinity, Infinity], [-Infinity, -Infinity]]);
 
@@ -341,9 +352,19 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
   };
   const saved: (typeof state)[] = [];
   let [line, pen]: [Matrix, Matrix] = [[1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 0, 0]];
-  const marks: { id: number; block: number; layer: boolean }[] = [];
+  const marks: { id: number; block: number; layer: boolean; off?: boolean }[] = [];
+  const layers = asDict(document, asDict(document, document.catalog.get(key('OCProperties')))?.get(key('D')));
+  const [layersOff, layersOn] = ['OFF', 'ON'].map(name => new Set(asItems(document, layers?.get(key(name))))) as [Set<unknown>, Set<unknown>];
+  /** Whether a layer is hidden when the file is opened. */
+  const isOff = (name: string): boolean => {
+    const layer = properties?.get(key(name));
+    return !!layer && (layersOff.has(layer) || (context.lookup(layers?.get(key('BaseState'))) === key('OFF') && !layersOn.has(layer)));
+  };
   const operators: Operator[] = [];
   const glyphs: Glyph[] = [];
+  const letters = new Map<PageFont, Map<string, number>>();
+  const rules: Rule[] = [];
+  let shapes: Shape[] = [];
   let path: string[] = [];
   let points: Point[] = [];
   let clipping = false;
@@ -379,6 +400,8 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
       operator.operands.forEach((operand, index) => {
         if (operand.kind === 'number' && operator.name === 'TJ') pen = multiply([1, 0, 0, 1, -operand.value / 1000 * size * stretch, 0], pen);
         if (operand.kind !== 'string') return;
+        if (font && !letters.has(font)) letters.set(font, new Map());
+        const widths = font && letters.get(font);
         const marked = marks.reduce((found, mark) => mark.id >= 0 ? mark.id : found, -1);
         const add = (at: number, text: string, width: number, advance: number, refusal?: Refusal): void => {
           const from = multiply(multiply([1, 0, 0, 1, 0, state.rise], pen), state.matrix);
@@ -395,7 +418,7 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
           const why = state.mode === 3 || (cut && text.trim()) ? 'hidden' as const : refusal ?? (style ? 'style' as const : undefined);
           glyphs.push({
             operator: id, operand: index, at, text, x, y, endX, endY, size: Math.hypot(from[2], from[3]) * Math.abs(size), angle: Math.atan2(from[1], from[0]), advance,
-            bold: font?.bold ?? false, color: state.color ?? [0, 0, 0], marked, clip: state.clip, block: marks.at(-1)?.block ?? -1, ...why && { refusal: why },
+            bold: font?.bold ?? false, color: state.color ?? [0, 0, 0], marked, clip: state.clip, block: marks.at(-1)?.block ?? -1, ...widths && { letters: widths }, ...why && { refusal: why },
           });
         };
         if (!font || !size || !stretch) {
@@ -407,6 +430,7 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
           const width = font.width(code) / 1000 * size * stretch;
           const advance = width + (state.spacing + (font.size === 1 && code === 32 ? state.wordSpacing : 0)) * stretch;
           const text = font.text(code);
+          if (text && plainLetter.test(text) && font.width(code) > 0) if (!widths!.has(text)) widths!.set(text, font.width(code) / 1000);
           add(at, text ?? '\ufffd', width, advance, text === undefined ? 'unreadable' : undefined);
           pen = multiply([1, 0, 0, 1, advance, 0], pen);
         }
@@ -430,13 +454,26 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
       case 're': {
         const corners = [apply(state.matrix, value(0), value(1)), apply(state.matrix, value(0) + value(2), value(1) + value(3))];
         path.push(corners.flat().map(Math.round).join(' '));
-        points.push(...corners, apply(state.matrix, value(0) + value(2), value(1)), apply(state.matrix, value(0), value(1) + value(3)));
+        const others = [apply(state.matrix, value(0) + value(2), value(1)), apply(state.matrix, value(0), value(1) + value(3))] as const;
+        points.push(...corners, ...others);
+        shapes.push({ points: [corners[0]!, others[0], corners[1]!, others[1], corners[0]!], curved: false });
         break;
       }
       case 'm': case 'l': case 'c': case 'v': case 'y':
         path.push(String(id));
-        for (let at = 0; at + 1 < numbers.length; at += 2) points.push(apply(state.matrix, numbers[at]!, numbers[at + 1]!));
+        if (operator.name === 'm' || !shapes.length) shapes.push({ points: [], curved: false });
+        if (operator.name !== 'm' && operator.name !== 'l') shapes.at(-1)!.curved = true;
+        for (let at = 0; at + 1 < numbers.length; at += 2) {
+          const point = apply(state.matrix, numbers[at]!, numbers[at + 1]!);
+          points.push(point);
+          shapes.at(-1)!.points.push(point);
+        }
         break;
+      case 'h': {
+        const drawnPoints = shapes.at(-1)?.points;
+        if (drawnPoints?.length) drawnPoints.push(drawnPoints[0]!);
+        break;
+      }
       case 'W': case 'W*': clipping = true; break;
       case 'n': case 'f': case 'F': case 'f*': case 'S': case 's': case 'B': case 'B*': case 'b': case 'b*':
         if (clipping) {
@@ -446,7 +483,17 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
           state.visible = [[Math.max(low[0], left), Math.max(low[1], bottom)], [Math.min(high[0], right), Math.min(high[1], top)]];
         }
         clipping = false;
-        [path, points] = [[], []];
+        for (const rule of marks.some(mark => mark.off) ? [] : rulesOf(shapes, operator.name)) {
+          // Only what is not cut off shows.
+          const [low, high] = state.visible;
+          const [[left, bottom], [right, top]] = boxAround(rule);
+          if (right < low[0] || left > high[0] || top < low[1] || bottom > high[1]) continue;
+          const [from, to] = rule;
+          // Cutting a slanted line like this would turn it.
+          if (Math.abs(from[0] - to[0]) > 0.01 && Math.abs(from[1] - to[1]) > 0.01) rules.push(rule);
+          else rules.push(rule.map(([x, y]) => [Math.min(high[0], Math.max(low[0], x)), Math.min(high[1], Math.max(low[1], y))]) as Rule);
+        }
+        [path, points, shapes] = [[], [], []];
         break;
       case 'ET':
         if (letterClip) state.visible = boxAround([]); // Nothing is sure to show.
@@ -480,13 +527,13 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
       case 'BDC': {
         const own = last?.kind === 'name' ? asDict(document, properties?.get(key(last.value))) : undefined;
         const layer = names[0] === 'OC';
-        marks.push({ id: names.slice(1).some(name => name === 'ActualText' || name === 'Alt' || name === 'E') || ['ActualText', 'Alt', 'E'].some(name => own?.has(key(name))) ? id : -1, block: id, layer });
+        marks.push({ id: names.slice(1).some(name => name === 'ActualText' || name === 'Alt' || name === 'E') || ['ActualText', 'Alt', 'E'].some(name => own?.has(key(name))) ? id : -1, block: id, layer, off: layer && isOff(names[1] ?? '') });
         break;
       }
       case 'EMC': marks.pop(); break;
     }
   }
-  return { content, operators, glyphs, lines: toLines(glyphs, tagTexts(document)) };
+  return { content, operators, glyphs, lines: toLines(glyphs, rules, tagTexts(document)) };
 }
 
 /** Without spaces, to compare text that was written in different ways. */
@@ -515,8 +562,53 @@ export function alignmentOf(line: TextLine, lines: readonly TextLine[]): 'left' 
   return right > left || (right === left && /^[\d.,\s()\-\u0e3f\u0e50-\u0e59%]+$/.test(line.text)) ? 'right' : 'left';
 }
 
+/** The straight lines that painting a path shows: its edges when drawn, or those of a filled shape that is as thin as a line. */
+function rulesOf(shapes: Shape[], operator: string): Rule[] {
+  if (operator === 'n') return [];
+  const drawn = !/^f/i.test(operator);
+  return shapes.flatMap(({ points, curved }, index) => {
+    if (curved) return []; // Such as part of a drawing.
+    // Filling closes every shape, "s" and "b" the last one.
+    const closed = !drawn || (/^(s|b\*?)$/.test(operator) && index === shapes.length - 1) ? [...points, points[0]!] : points;
+    const edges = closed.slice(1).map((point, at): Rule => [closed[at]!, point]).filter(rule => lengthOf(rule) > 0);
+    if (!drawn && (edges.length !== 4 || Math.min(...edges.map(lengthOf)) >= 3)) return [];
+    return edges.filter(rule => lengthOf(rule) > 2);
+  });
+}
+
+/** Tells whether a line stands between two letters, and is about as high as they are. */
+function bordersIn(rules: Rule[]): (from: Point, to: Point, angle: number, size: number) => boolean {
+  // A drawing can have very many lines. In order of their place, only those between two words are looked at.
+  const upright = new Map<number, { along: number; low: number; high: number }[]>();
+  return (left, right, exact, size) => {
+    // Scanned text can have a slightly different angle in each line.
+    const angle = Math.round(exact * 1000) / 1000;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const [from, to] = [left, right].map(([x, y]) => x * cos + y * sin) as [number, number];
+    const level = left[1] * cos - left[0] * sin;
+    const [low, high] = [level + size * 0.1, level + size * 0.5];
+    let list = upright.get(angle);
+    if (!list) {
+      list = rules.flatMap(rule => {
+        const [[start, bottom], [end, top]] = rule.map(([x, y]) => [x * cos + y * sin, y * cos - x * sin]) as Rule;
+        return Math.abs(start - end) < 1 ? [{ along: (start + end) / 2, low: Math.min(bottom, top), high: Math.max(bottom, top) }] : [];
+      }).sort((a, b) => a.along - b.along);
+      upright.set(angle, list);
+    }
+    let [first, last] = [0, list.length];
+    while (first < last) {
+      const middle = (first + last) >> 1;
+      if (list[middle]!.along <= from) first = middle + 1;
+      else last = middle;
+    }
+    for (; first < list.length && list[first]!.along < to; first++) if (list[first]!.low < low && list[first]!.high > high) return true;
+    return false;
+  };
+}
+
 /** Puts characters together into lines, the way a reader sees them. */
-function toLines(glyphs: Glyph[], tags: string[]): TextLine[] {
+function toLines(glyphs: Glyph[], rules: Rule[], tags: string[]): TextLine[] {
+  const borders = bordersIn(rules);
   const found: { glyphs: Glyph[]; cos: number; sin: number; ends: number[] }[] = [];
   for (const glyph of glyphs) {
     const belongs = ({ glyphs: own, cos, sin, ends }: (typeof found)[number]): boolean => {
@@ -525,8 +617,14 @@ function toLines(glyphs: Glyph[], tags: string[]): TextLine[] {
       // Each cell of a spreadsheet is cut off at its own border.
       if (own.at(-1)!.clip !== glyph.clip) return false;
       const off = (glyph.y - first.y) * cos - (glyph.x - first.x) * sin;
-      const gap = glyph.x * cos + glyph.y * sin - Math.max(...ends);
-      return Math.abs(off) < first.size * 0.35 && Math.abs(gap) < first.size * (own.at(-1)!.block === glyph.block ? 1.2 : 0.35);
+      const start = glyph.x * cos + glyph.y * sin;
+      const last = own.at(-1)!;
+      const gap = start - Math.max(...ends);
+      // Words of a line can be far apart when it fills its column, but then the space between them is there or one operator shows both.
+      const wide = last.operator === glyph.operator || /\s$/.test(last.text) || /^\s/.test(glyph.text);
+      if (Math.abs(off) >= first.size * 0.35 || Math.abs(gap) >= first.size * (last.block !== glyph.block ? 0.35 : wide ? 1.2 : 0.6)) return false;
+      // The border between two cells.
+      return gap <= 0 || !borders([glyph.x - gap * cos, glyph.y - gap * sin], [glyph.x, glyph.y], first.angle, first.size);
     };
     let line: (typeof found)[number] | undefined;
     for (let at = found.length - 1; at >= 0 && !line; at--) if (belongs(found[at]!)) line = found[at];

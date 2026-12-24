@@ -5,6 +5,7 @@ import { drawOverlays, missingIn, type TextContent } from '../pdf/overlays';
 import type { Refusal, TextLine } from '../pdf/page-text';
 import type { LineChange } from '../pdf/text-edit';
 import { allOverlays } from './all-overlays';
+import { whenCancelled, type Ask } from './ask';
 import type { PageEntry } from './page-list';
 import { problems } from './problems';
 
@@ -50,7 +51,7 @@ export interface EditOptions {
  * Lets the user change lines of text that are in the file already. Resolves to a changed copy of the file, or undefined when
  * the user cancels. `left` says that some of the old text is still elsewhere in it.
  */
-export async function editTextOf(entry: PageEntry, { position, total }: EditOptions, translate: (key: TranslationKey) => string): Promise<{ pdf: OpenedPdf; left: boolean } | undefined> {
+export async function editTextOf(entry: PageEntry, { position, total }: EditOptions, translate: (key: TranslationKey) => string, ask: Ask): Promise<{ pdf: OpenedPdf; left: boolean } | undefined> {
   const dialog = document.querySelector<HTMLDialogElement>('#edit-dialog')!;
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector<T>(selector)!;
   const [area, stage, status] = [find('#edit-area'), find('#edit-stage'), find('#edit-status')];
@@ -79,10 +80,7 @@ export async function editTextOf(entry: PageEntry, { position, total }: EditOpti
   input.value = '';
   dialog.showModal();
   find('#edit-title').focus();
-  const cancelled = new Promise<undefined>(resolve => {
-    find('#edit-cancel').addEventListener('click', () => resolve(undefined), { signal });
-    dialog.addEventListener('cancel', event => { event.preventDefault(); resolve(undefined); }, { signal });
-  });
+  const { cancelled, dropped } = whenCancelled(dialog, find('#edit-cancel'), () => changes.size > 0, ask, signal);
   const canvas = document.createElement('canvas');
   /** The page as it is, to start each preview from. */
   const plain = document.createElement('canvas');
@@ -255,9 +253,11 @@ export async function editTextOf(entry: PageEntry, { position, total }: EditOpti
       try {
         const making = editText(source, index, [...changes.values()], fonts, stop.signal);
         const result = await Promise.race([making, cancelled]);
-        if (!result) {
+        // The file can be ready while the question is still open.
+        if (!result || await dropped()) {
           stop.abort();
           void making.then(late => late?.pdf.close(), () => {});
+          return undefined;
         }
         return result;
       } catch (error) {

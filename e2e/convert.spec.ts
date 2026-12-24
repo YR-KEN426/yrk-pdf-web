@@ -248,6 +248,10 @@ test('waits for a picture that is still being read', async ({ page }) => {
   await expect(page.locator('#place-confirm')).toBeEnabled();
   await page.locator('#picture-input').setInputFiles([await picture(page, 'logo.png', 200, 100)]);
   await expect(page.locator('#place-confirm')).toBeDisabled();
+  // It counts as work already.
+  await page.locator('#place-cancel').click();
+  await expect(page.locator('#ask-dialog')).toContainText(th.discardEditTitle);
+  await page.locator('#ask-cancel').click();
   await page.locator('#place-confirm').click(); // Waits until it can be clicked.
   await expect(page.locator('#place-dialog')).toBeHidden();
   await expect(page.locator('#unsaved')).toBeVisible();
