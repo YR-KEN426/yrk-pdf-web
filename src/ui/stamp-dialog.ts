@@ -166,6 +166,7 @@ export function askStamp(pages: number, translate: (key: TranslationKey) => stri
       const name = Object.assign(document.createElement('span'), { className: 'visually-hidden' });
       const canvas = document.createElement('canvas');
       canvas.setAttribute('aria-hidden', 'true');
+      canvas.width = canvas.height = 0; // Takes no room until it is drawn.
       label.append(input, canvas, name);
       list.append(label);
     }

@@ -313,7 +313,8 @@ dialog .swatch { position: relative; display: grid; place-items: center; width: 
 .signature-row fieldset { margin-right: auto; }
 .button:disabled { opacity: .5; }
 .stamp-side { min-width: 0; }
-.stamp-side .marks-preview { min-height: 130px; background: #fff; border: 1px solid var(--muted); }
+/* As high as the highest stamp, so nothing below moves under the pointer when the fonts arrive. */
+.stamp-side .marks-preview { height: 210px; background: #fff; border: 1px solid var(--muted); }
 .stamp-side .marks-preview canvas { background: none; box-shadow: none; }
 .stamp-side .segments { margin: 14px 0; }
 .stamp-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }

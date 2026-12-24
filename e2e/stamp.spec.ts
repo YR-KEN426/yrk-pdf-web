@@ -82,3 +82,22 @@ test('changes language, words and color', async ({ page }) => {
   await page.locator('#place-confirm').click();
   expect(await read(await bytes(await save(page)))).toBe('A1DONE');
 });
+
+test('does not move the choices when the fonts arrive late', async ({ page }) => {
+  let release = (): void => {};
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/Sarabun-*.ttf', async route => { await ready; await route.fallback(); });
+  await choose(page, await pdf('A', 1));
+  await tool(page, th.stampTool).click();
+  const places = () => dialog(page).locator('.segments label, #stamp-presets label').evaluateAll(all => all.map(label => {
+    const { top, height } = label.getBoundingClientRect();
+    return [Math.round(top), Math.round(height)];
+  }));
+  await expect(dialog(page).locator('#stamp-presets label')).toHaveCount(10);
+  await expect(dialog(page)).toBeVisible();
+  const before = await places();
+  await expect(preview(page)).not.toHaveAttribute('aria-label');
+  release();
+  await expect(preview(page)).toHaveAttribute('aria-label', /^อนุมัติ/);
+  expect(await places()).toEqual(before);
+});
