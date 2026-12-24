@@ -79,7 +79,6 @@ a:hover { color: var(--hover); }
 .site-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-top: 18px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; }
 .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 20px; line-height: 1; }
-.status { color: var(--muted); font-size: 14px; font-weight: 600; }
 .navigation { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; font-size: 16px; }
 .navigation a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .language { display: flex; }
@@ -172,7 +171,7 @@ a.brand { min-height: 44px; text-decoration: none; }
 .dropping::after { content: ''; position: fixed; inset: 10px; z-index: 1; border: 4px dashed var(--focus); border-radius: 22px; pointer-events: none; }
 
 .working .site-header { padding-block: 8px; }
-.working .navigation a, .working .status { display: none; }
+.working .navigation a { display: none; }
 .working .navigation { width: auto; margin-left: auto; }
 #workspace { min-height: calc(100vh - 150px); background: var(--hero); }
 .file-bar { background: var(--bg); }
@@ -374,7 +373,6 @@ dialog .field-error { color: var(--hover); font-weight: 600; }
   .site-header { padding-top: 10px; gap: 4px 10px; }
   .brand { font-size: 18px; min-height: 44px; }
   .brand-mark { width: 30px; height: 30px; font-size: 19px; }
-  .status { font-size: 13px; }
   .navigation { margin-left: 0; width: 100%; justify-content: space-between; gap: 0 6px; font-size: 14px; }
   .language { margin-left: auto; }
   .hero { display: block; }
