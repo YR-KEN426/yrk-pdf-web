@@ -1,5 +1,5 @@
-import { PDFName, PDFRawStream, decodePDFRawStream, type PDFDict, type PDFDocument, type PDFObject } from '@cantoo/pdf-lib';
-import { asDict, asItems, key, reachable } from './objects';
+import { PDFName, PDFRawStream, type PDFDict, type PDFDocument, type PDFObject } from '@cantoo/pdf-lib';
+import { asDict, asItems, decoded, key, reachable } from './objects';
 
 /** The operators that use a resource by its name. Color spaces are left out: some work without being named, and they hold no content. */
 const kindOf: Record<string, string> = {
@@ -40,6 +40,9 @@ function scan(text: string, use: (kind: string, name: PDFName) => void, seen?: (
       } while (depth);
     } else if (char === '<' && text[at + 1] === '<') {
       at += 2;
+    } else if (char === '>') {
+      names = []; // What is written out in place names nothing in the resources.
+      at++;
     } else if (char === '<') {
       // Text written as digits and the letters A to F.
       at = text.indexOf('>', at) + 1;
@@ -68,14 +71,15 @@ function scan(text: string, use: (kind: string, name: PDFName) => void, seen?: (
       }
       seen?.(operator);
       const kind = kindOf[operator];
-      if (kind) for (const name of names) use(kind, name);
+      // The first name of marked content only says what kind it is. The list comes last.
+      if (kind) for (const name of kind === 'Properties' ? names.slice(-1) : names) use(kind, name);
       if (operator !== 'true' && operator !== 'false' && operator !== 'null') names = [];
     }
   }
   return true;
 }
 
-const textOf = (stream: PDFRawStream): string => new TextDecoder('latin1').decode(decodePDFRawStream(stream).decode());
+const textOf = (stream: PDFRawStream): string => new TextDecoder('latin1').decode(decoded(stream));
 
 /**
  * How often to save the state before the content of a page, and to restore it after, so that nothing it does reaches what
@@ -95,11 +99,11 @@ export function stateGuards(document: PDFDocument, contents: PDFObject[]): { bef
 }
 
 /** What the streams use, or undefined when they cannot be read. `sure` is false when more may be listed than is used. */
-function usedNames(document: PDFDocument, streams: PDFObject[], resources: PDFDict): { used: Used; sure: boolean } | undefined {
+function usedNames(document: PDFDocument, streams: PDFObject[], resources: PDFDict, drawings: PDFObject[]): { used: Used; sure: boolean } | undefined {
   const used: Used = new Map(kinds.map(kind => [kind, new Set()]));
   const list = (kind: string): PDFDict | undefined => asDict(document, resources.get(key(kind)));
   const [xobjects, fonts] = [list('XObject'), list('Font')];
-  const waiting: PDFObject[] = [];
+  const waiting = [...drawings];
   const seen = new Set<PDFObject>();
   const use = (kind: string, name: PDFName): void => {
     const names = used.get(kind)!;
@@ -141,6 +145,32 @@ function usedNames(document: PDFDocument, streams: PDFObject[], resources: PDFDi
   return { used, sure };
 }
 
+/** Drawings of the notes and fields on a page. Without resources of their own they use the ones of the page. */
+function looksOf(document: PDFDocument, page: PDFDict): PDFObject[] {
+  if (page.get(key('Type')) !== key('Page')) return [];
+  return asItems(document, page.get(key('Annots')))
+    .flatMap(item => asDict(document, asDict(document, item)?.get(key('AP')))?.values() ?? [])
+    .flatMap(look => document.context.lookup(look) instanceof PDFRawStream ? [look] : asDict(document, look)?.values() ?? [])
+    .filter(look => {
+      const stream = document.context.lookup(look);
+      return stream instanceof PDFRawStream && !stream.dict.has(key('Resources'));
+    });
+}
+
+/** What marked content says can be listed in the resources of the page. Takes away what no mark names any more. */
+export function dropProperties(document: PDFDocument, page: PDFDict): void {
+  const resources = asDict(document, page.get(key('Resources')))?.clone();
+  const properties = asDict(document, resources?.get(key('Properties')))?.clone();
+  if (!resources || !properties) return;
+  const content = asItems(document, page.get(key('Contents')));
+  // A note that cannot be read must not keep what the page said before.
+  const found = usedNames(document, content, resources, looksOf(document, page)) ?? usedNames(document, content, resources, []);
+  if (!found) return;
+  for (const name of properties.keys()) if (!found.used.get('Properties')!.has(name)) properties.delete(name);
+  resources.set(key('Properties'), properties);
+  page.set(key('Resources'), resources);
+}
+
 /**
  * Many files list the images of all pages on each page, or on a drawing inside it. Takes away what is listed but not used,
  * so nothing of a removed page stays that way. Returns false when content cannot be read: its list then stays whole.
@@ -161,7 +191,7 @@ export function removeUnusedResources(document: PDFDocument): boolean {
     });
     if (!lists.length) continue;
     const content = stream ? [stream] : isFont ? asDict(document, holder.get(key('CharProcs')))?.values() ?? [] : asItems(document, holder.get(key('Contents')));
-    const found = usedNames(document, content, resources);
+    const found = usedNames(document, content, resources, looksOf(document, holder));
     if (!found?.sure) complete = false;
     if (!found) continue;
     const own = resources.clone();

@@ -27,9 +27,10 @@ export async function pageImage({ source, index, rotation, overlays }: PageToDra
   const stop = (): void => task?.cancel();
   try {
     if (signal.aborted) return undefined;
-    canvas.width = Math.max(1, Math.round(viewport.width));
-    canvas.height = Math.max(1, Math.round(viewport.height));
-    if (canvas.width * canvas.height > maxPixels) throw new PageTooLarge();
+    const [width, height] = [viewport.width, viewport.height].map(side => Math.max(1, Math.round(side))) as [number, number];
+    if (width * height > maxPixels) throw new PageTooLarge();
+    canvas.width = width;
+    canvas.height = height;
     // A phone may give an empty canvas for a size it cannot hold.
     const context = canvas.getContext('2d');
     context?.fillRect(canvas.width - 1, canvas.height - 1, 1, 1);

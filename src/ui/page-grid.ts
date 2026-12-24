@@ -72,7 +72,10 @@ export function createPageGrid({ translate, onSelect, onReorder }: PageGridOptio
     queue.delete(cell.entry.id);
     cell.visit?.task?.cancel();
     cell.visit = undefined;
-    cell.button.classList.remove('drawn');
+    // A page that failed is tried again when it comes back or changes.
+    const failed = cell.button.classList.contains('failed');
+    cell.button.classList.remove('drawn', 'failed');
+    if (failed) label(cell);
     const canvas = cell.paper.querySelector('canvas');
     if (canvas) {
       canvas.width = canvas.height = 0; // Frees the pixels now, without waiting for garbage collection.

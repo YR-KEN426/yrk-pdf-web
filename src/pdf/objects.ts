@@ -1,4 +1,4 @@
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRef, PDFStream, decodePDFRawStream, type PDFObject, type PDFRawStream } from '@cantoo/pdf-lib';
 
 export const key = PDFName.of;
 
@@ -82,3 +82,6 @@ export function treePairs(document: PDFDocument, root: PDFObject | undefined, le
   }
   return pairs;
 }
+
+/** The bytes of a stream. Some programs write an empty one and still call it compressed. */
+export const decoded = (stream: PDFRawStream): Uint8Array => stream.contents.length ? decodePDFRawStream(stream).decode() : stream.contents;

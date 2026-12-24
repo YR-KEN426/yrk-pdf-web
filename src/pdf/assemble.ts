@@ -2,7 +2,7 @@ import {
   PDFArray, PDFDict, PDFNull, PDFNumber, PDFPageLeaf, PDFPageTree, PDFRef, PDFStream,
   type PDFDocument, type PDFObject,
 } from '@cantoo/pdf-lib';
-import { resolveDestinations, targetPage } from './destinations';
+import { pinDestinations, resolveDestinations, targetPage } from './destinations';
 import { appendForm, pruneForm } from './form';
 import { appendLayers, pruneLayers } from './layers';
 import { asDict, asItems, key, reachable, removeUnused, toArray, treePairs } from './objects';
@@ -134,16 +134,17 @@ function setPages(document: PDFDocument, pages: { ref: PDFRef; rotation: number 
   const tree = PDFPageTree.withContext(context);
   const treeRef = context.register(tree);
   const used = new Set<PDFRef>();
+  const before = new Map(pages.map(({ ref }) => {
+    const angle = context.lookup((context.lookup(ref) as PDFPageLeaf).get(key('Rotate')));
+    return [ref, angle instanceof PDFNumber ? angle.asNumber() : 0];
+  }));
   const refs = pages.map(({ ref, rotation }) => {
     let leaf = context.lookup(ref) as PDFPageLeaf;
+    const turned = before.get(ref)! + rotation;
     if (used.has(ref)) ref = context.register(leaf = leaf.clone()); // A broken file can list one page twice.
     used.add(ref);
     leaf.set(key('Parent'), treeRef);
-    if (rotation) {
-      const before = context.lookup(leaf.get(key('Rotate')));
-      const angle = (before instanceof PDFNumber ? before.asNumber() : 0) + rotation;
-      leaf.set(key('Rotate'), PDFNumber.of(((angle % 360) + 360) % 360));
-    }
+    if (rotation || leaf.has(key('Rotate'))) leaf.set(key('Rotate'), PDFNumber.of(((turned % 360) + 360) % 360));
     return ref;
   });
   tree.set(key('Kids'), toArray(document, refs));
@@ -183,6 +184,7 @@ export function assemble(documents: PDFDocument[], plan: PagePlan[]): Assembled 
     const wanted = new Set(indexes.map(index => own[index]));
     const removed = new Set<unknown>(own.filter(ref => !wanted.has(ref)));
     if (removed.size || order.length > 1) resolveDestinations(document, own);
+    else if (indexes.some((index, place) => index !== place)) pinDestinations(document, own);
     // A second copy of the whole form, with the values of every page of this file.
     if (removed.size || order.length > 1) asDict(document, document.catalog.get(key('AcroForm')))?.delete(key('XFA'));
     keepPages(document, pages, new Set(indexes));

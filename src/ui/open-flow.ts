@@ -154,6 +154,12 @@ export function setupOpenFlow({ translate, workspace }: OpenFlowOptions): void {
           show('loading');
           items = await joinPictures(items, answer.paper, read);
           if (signal.aborted) return;
+          // Pictures that were converted can be much larger than the files they come from.
+          size = items.reduce((sum, item) => sum + item.pdf!.file.size, purpose === 'add' ? workspace.size : 0);
+          if (size > maxFileBytes) {
+            total = size;
+            throw new OpenProblem('tooLarge');
+          }
         }
       }
       if (dialog.open) dialog.close();

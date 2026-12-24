@@ -8,6 +8,7 @@ import { OpenProblem, openPdf, type OpenedPdf } from './open';
 import { addOverlays } from './overlay-writer';
 import { lineHeight, type Overlay, type TextContent } from './overlays';
 import { readPageText, squeezed, textsOutsidePages, type PageText, type TextLine } from './page-text';
+import { dropProperties } from './resources';
 import { loadEditable, writePdf } from './save';
 
 export interface LineChange {
@@ -97,7 +98,7 @@ export function withoutLines({ content, operators, glyphs }: PageText, lines: re
     edits.push({ start, end, text: `${before}[${parts.join(' ')}] TJ` });
   }
   // Marked content can say the words once more, for screen readers and for copying.
-  for (const id of new Set([...gone].map(glyph => glyph.marked))) {
+  for (const id of new Set([...gone].flatMap(glyph => glyph.marked))) {
     const operator = operators[id];
     if (operator) edits.push({ start: operator.start, end: operator.end, text: '/Span BMC' });
   }
@@ -129,7 +130,9 @@ export async function changeLines(document: PDFDocument, index: number, changes:
   const lines = changes.map(change => page.lines[change.line]!);
   if (lines.some(line => !line || line.refusal)) throw new Error('This line cannot be changed');
   const { context } = document;
-  leaf.set(key('Contents'), toArray(document, [context.register(context.flateStream(Uint8Array.from(withoutLines(page, lines), char => char.charCodeAt(0))))]));
+  const content = withoutLines(page, lines);
+  leaf.set(key('Contents'), toArray(document, [context.register(context.flateStream(Uint8Array.from(content, char => char.charCodeAt(0))))]));
+  dropProperties(document, leaf);
   // A small picture of the page, and notes of the program that made it, would still show the old text.
   leaf.delete(key('Thumb'));
   leaf.delete(key('PieceInfo'));

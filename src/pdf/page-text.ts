@@ -1,6 +1,6 @@
-import { PDFArray, PDFDict, PDFHexString, PDFNumber, PDFRawStream, PDFString, StandardFontEmbedder, decodePDFRawStream, type PDFDocument, type PDFObject } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFHexString, PDFNumber, PDFRawStream, PDFString, StandardFontEmbedder, type PDFDocument, type PDFObject } from '@cantoo/pdf-lib';
 import { apply, multiply, type Matrix } from './matrix';
-import { asDict, asItems, key } from './objects';
+import { asDict, asItems, decoded, key } from './objects';
 
 /** Why a line cannot be changed. */
 export type Refusal = 'unreadable' | 'hidden' | 'style' | 'shared';
@@ -99,7 +99,7 @@ interface PageFont {
   text(code: number): string | undefined;
 }
 
-const streamText = (stream: PDFRawStream): string => bytesToText(decodePDFRawStream(stream).decode());
+const streamText = (stream: PDFRawStream): string => bytesToText(decoded(stream));
 const numberIn = (document: PDFDocument, value: PDFObject | undefined): number | undefined => {
   const object = value && document.context.lookup(value);
   return object instanceof PDFNumber ? object.asNumber() : undefined;
@@ -238,8 +238,8 @@ interface Glyph {
   readonly advance: number;
   readonly bold: boolean;
   readonly color: readonly [number, number, number];
-  /** The marked content with its own words this is in, or -1. */
-  readonly marked: number;
+  /** Every marked content with its own words this is in. One can be inside another. */
+  readonly marked: readonly number[];
   readonly clip: string;
   /** The marked content it is in. Programs mark each cell and paragraph on its own. */
   readonly block: number;
@@ -402,7 +402,7 @@ export function readPageText(document: PDFDocument, leaf: PDFDict): PageText {
         if (operand.kind !== 'string') return;
         if (font && !letters.has(font)) letters.set(font, new Map());
         const widths = font && letters.get(font);
-        const marked = marks.reduce((found, mark) => mark.id >= 0 ? mark.id : found, -1);
+        const marked = marks.map(mark => mark.id).filter(id => id >= 0);
         const add = (at: number, text: string, width: number, advance: number, refusal?: Refusal): void => {
           const from = multiply(multiply([1, 0, 0, 1, 0, state.rise], pen), state.matrix);
           const [x, y] = [from[4], from[5]];
@@ -658,10 +658,10 @@ function toLines(glyphs: Glyph[], rules: Rule[], tags: string[]): TextLine[] {
     const end = Math.max(...seen.map(glyph => along(glyph.endX, glyph.endY)));
     const move = start - along(first.x, first.y);
     let refusal = own.find(glyph => glyph.refusal)?.refusal;
-    const marked = new Set(own.map(glyph => glyph.marked).filter(id => id >= 0));
+    const marked = new Set(own.flatMap(glyph => glyph.marked));
     if (!refusal && marked.size) {
       const inside = new Set(own);
-      if (glyphs.some(glyph => marked.has(glyph.marked) && !inside.has(glyph))) refusal = 'shared';
+      if (glyphs.some(glyph => glyph.marked.some(id => marked.has(id)) && !inside.has(glyph))) refusal = 'shared';
     }
     const plain = squeezed(text);
     if (!refusal && plain.length > 3 && tags.some(tag => tag.includes(plain))) refusal = 'shared';
@@ -689,7 +689,7 @@ export function* textsOutsidePages(document: PDFDocument): Generator<{ spoken: b
       yield* walk(object.dict, false);
       if (object.dict.get(key('Type')) !== key('Metadata')) return;
       try {
-        yield { spoken: false, text: squeezed(clean(new TextDecoder().decode(decodePDFRawStream(object).decode()))) };
+        yield { spoken: false, text: squeezed(clean(new TextDecoder().decode(decoded(object)))) };
       } catch { /* It cannot be read by others either. */ }
     }
   }

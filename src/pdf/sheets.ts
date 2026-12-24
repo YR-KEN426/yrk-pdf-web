@@ -1,9 +1,9 @@
 import {
-  PDFName, PDFNumber, PDFPageTree, PDFRawStream, PDFRef, decodePDFRawStream, type PDFDict, type PDFDocument, type PDFObject,
+  PDFName, PDFNumber, PDFPageTree, PDFRawStream, PDFRef, type PDFDict, type PDFDocument, type PDFObject,
 } from '@cantoo/pdf-lib';
 import { apply, multiply, operator, quarterTurn, type Matrix } from './matrix';
 import { stateGuards } from './resources';
-import { asDict, asItems, key, toArray } from './objects';
+import { asDict, asItems, decoded, key, toArray } from './objects';
 import { bookletOrder, sheetPlaces, type SheetOptions } from './sheet-layout';
 
 function numbers(document: PDFDocument, value: PDFObject | undefined, count: number): number[] | undefined {
@@ -91,7 +91,7 @@ function pageAsDrawing(document: PDFDocument, leaf: PDFDict, box: Rect, outdated
   const guards = stateGuards(document, contents);
   const text = contents.map(item => {
     const stream = context.lookup(item);
-    return stream instanceof PDFRawStream ? decoder.decode(decodePDFRawStream(stream).decode()) : '';
+    return stream instanceof PDFRawStream ? decoder.decode(decoded(stream)) : '';
   }).join('\n');
   // Windows-1252 is what "latin1" means here, so write the bytes back the same way.
   const bytes = encode(`${'q\n'.repeat(guards.before)}${text}\n${'Q '.repeat(guards.after)}\n${extra.join('\n')}`);
