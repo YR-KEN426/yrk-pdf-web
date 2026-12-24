@@ -131,6 +131,19 @@ test('explains when a page is too large for the resolution', async ({ page }) =>
   await expect(page.getByRole('heading', { name: th.imageTooLargeTitle })).toBeFocused();
 });
 
+test('leaves out only the pages that are too large, and says which', async ({ page }) => {
+  const document = await PDFDocument.create();
+  for (const side of [100, 14_000, 100]) document.addPage([side, side]);
+  await choose(page, { name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await document.save()) });
+  await tool(page, th.exportImages).click();
+  await page.locator('#images-dpi').selectOption('300');
+  await page.locator('#images-dialog [type="submit"]').click();
+  await expect(page.locator('#ask-details')).toHaveText(th.imagesSkipped.replace('{pages}', '2'));
+  const waiting = page.waitForEvent('download');
+  await page.locator('#ask-confirm').click();
+  expect(Object.keys(unzipSync(await bytes(await waiting)))).toEqual(['plan-1.png', 'plan-3.png']);
+});
+
 test('puts several pages on a sheet, and makes a booklet', async ({ page }) => {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: th.nup, exact: true }).click();

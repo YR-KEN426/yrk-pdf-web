@@ -397,7 +397,19 @@ export async function placeOnPage(entry: PageEntry, { number, others, all, start
       const { viewport: otherView } = await viewOf(other);
       const [width, height] = [otherView.width / view.width, otherView.height / view.height];
       // The same size on paper, at the same place of the page. Pages can have units of their own.
-      changed.set(other.id, [...other.overlays, ...own.map(item => overlay(item, otherView, otherView.rotation, item.x * width, item.y * height, view.scale * scaleOf(otherView)))]);
+      changed.set(other.id, [...other.overlays, ...own.map(item => {
+        const [wide, high] = item.turned % 180 ? [item.height, item.width] : [item.width, item.height];
+        let [x, y, smaller] = [item.x * width, item.y * height, 1];
+        // What is whole on this page stays whole on a smaller one.
+        if (item.x >= wide / 2 - 1 && item.x <= view.width - wide / 2 + 1 && item.y >= high / 2 - 1 && item.y <= view.height - high / 2 + 1) {
+          const [across, down] = [wide / view.scale, high / view.scale];
+          if (across > otherView.width || down > otherView.height) smaller = 0.95 * Math.min(otherView.width / across, otherView.height / down);
+          const [halfWide, halfHigh] = [across * smaller / 2, down * smaller / 2];
+          x = Math.max(halfWide, Math.min(otherView.width - halfWide, x));
+          y = Math.max(halfHigh, Math.min(otherView.height - halfHigh, y));
+        }
+        return overlay(item, otherView, otherView.rotation, x, y, view.scale * scaleOf(otherView) / smaller);
+      })]);
     }
     return changed;
   }

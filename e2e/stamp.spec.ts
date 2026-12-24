@@ -1,3 +1,4 @@
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { expect, test, type Page } from '@playwright/test';
 import th from '../src/i18n/th.json' with { type: 'json' };
 import { bytes, cells, choose, pdf, read, save, tool, watchPage } from './helpers';
@@ -124,4 +125,26 @@ test('keeps the page and the fields in place while text tools and previews appea
   await page.locator('[data-symbol="check"]').click();
   expect(await top('#place-area')).toBe(area);
   await expect(page.locator('#text-tools')).toHaveJSProperty('inert', true);
+});
+
+test('keeps a stamp whole on a page as small as a label', async ({ page }) => {
+  const document = await PDFDocument.create();
+  for (const size of [[595, 842], [100, 60], [60, 200]] as [number, number][]) document.addPage(size);
+  await choose(page, { name: 'mixed.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await document.save()) });
+  await tool(page, th.stampTool).click();
+  await dialog(page).locator('[name="every-page"]').check();
+  await dialog(page).locator('[type="submit"]').click();
+  await page.locator('#place-confirm').click();
+  await expect(page.locator('#place-dialog')).toBeHidden();
+  for (const number of [1, 2]) {
+    await cells(page).nth(number).click();
+    await tool(page, th.placeContent).click();
+    const [stage, placed] = [(await page.locator('#place-stage').boundingBox())!, (await page.locator('.placed').boundingBox())!];
+    expect(placed.x).toBeGreaterThanOrEqual(stage.x - 1);
+    expect(placed.y).toBeGreaterThanOrEqual(stage.y - 1);
+    expect(placed.x + placed.width).toBeLessThanOrEqual(stage.x + stage.width + 1);
+    expect(placed.y + placed.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+    await page.locator('#place-cancel').click();
+    await cells(page).nth(number).click();
+  }
 });

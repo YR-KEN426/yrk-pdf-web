@@ -5,6 +5,8 @@ export interface Question {
   details: TranslationKey[];
   /** Label of the button that goes on. Without it the dialog only informs. */
   confirm?: TranslationKey;
+  /** Goes in the place of {pages} in the details. */
+  pages?: string;
 }
 
 /** `over` is the open dialog a question is about. That question shows at once, on top of it: others wait until it closes. */
@@ -76,6 +78,7 @@ export function createAsk(translate: (key: TranslationKey) => string): Ask {
     details.replaceChildren(...question.details.map(key => {
       const paragraph = document.createElement('p');
       setText(paragraph, key);
+      if (question.pages) paragraph.textContent = translate(key).replace('{pages}', question.pages);
       return paragraph;
     }));
     confirm.hidden = !question.confirm;

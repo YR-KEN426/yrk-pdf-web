@@ -265,6 +265,7 @@ dialog .swatch { position: relative; display: grid; place-items: center; width: 
 .text-line { position: absolute; padding: 0; border: 0; border-radius: 2px; background: rgb(23 100 192 / 14%); cursor: text; }
 .text-line:hover { background: rgb(23 100 192 / 28%); }
 .text-line.changed { background: rgb(13 115 51 / 20%); }
+.text-line.wrong { background: rgb(176 0 32 / 18%); outline: 2px solid #b00020; }
 .text-line.refused { background: none; outline: 1px dashed #808080; cursor: help; }
 .text-line[aria-pressed="true"], .text-line:focus-visible { outline: 2px solid #1764c0; outline-offset: 1px; }
 /* Room for the longest message, so the page below does not move under the pointer. */

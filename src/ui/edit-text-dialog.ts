@@ -13,12 +13,28 @@ const refusals: Record<Refusal, TranslationKey> = { unreadable: 'editUnreadable'
 /** How far from a line a finger may land, in units of the screen. */
 const reach = 28;
 
+/** How many units of the canvas one point of the page takes. */
+const scaleOf = ({ transform }: PageViewport): number => Math.hypot(transform[0]!, transform[1]!);
+
 /** The four corners of a line on the screen, a little larger than its letters. */
-function cornersOf(line: TextLine, viewport: PageViewport): [number, number][] {
+function cornersOf(line: TextLine, viewport: PageViewport, top = 0.95): [number, number][] {
   const [cos, sin] = [Math.cos(line.angle), Math.sin(line.angle)];
-  return ([[0, -0.28], [line.length, -0.28], [line.length, 0.95], [0, 0.95]] as const).map(([along, up]) => viewport.convertToViewportPoint(
+  return ([[0, -0.28], [line.length, -0.28], [line.length, top], [0, top]] as const).map(([along, up]) => viewport.convertToViewportPoint(
     line.x + along * cos - up * line.size * sin, line.y + along * sin + up * line.size * cos,
   ) as [number, number]);
+}
+
+/** How high to cover a line, so that marks above its letters go too, but not the line above it. In parts of its size. */
+function heightOf(line: TextLine, lines: readonly TextLine[]): number {
+  if (!/[\u0e31\u0e33-\u0e37\u0e47-\u0e4e]/.test(line.text) && !line.incomplete) return 0.95;
+  const [cos, sin] = [Math.cos(line.angle), Math.sin(line.angle)];
+  return lines.reduce((height, other) => {
+    if (other === line || Math.abs(other.angle - line.angle) > 0.01) return height;
+    const [x, y] = [other.x - line.x, other.y - line.y];
+    const [along, up] = [x * cos + y * sin, y * cos - x * sin];
+    if (up < line.size * 0.35 || along > line.length || along + other.length < 0) return height;
+    return Math.min(height, Math.max(0.95, (up - other.size * 0.28) / line.size));
+  }, 1.4);
 }
 
 function boxOf(corners: [number, number][]): { left: number; top: number; width: number; height: number } {
@@ -136,12 +152,31 @@ export async function editTextOf(entry: PageEntry, { position, total }: EditOpti
     const { fonts, overlays, seen, lines, replacement, editText, alignmentOf, squeezed, UnprovenEdit } = ready;
     const buttons = new Map<number, HTMLButtonElement>();
 
+    const covers = new Map<number, { corners: [number, number][]; color: string }>();
+    /** Where to paint over an old line, and in which color. */
+    function coverOf(number: number): { corners: [number, number][]; color: string } {
+      let cover = covers.get(number);
+      if (cover) return cover;
+      const line = lines[number]!;
+      const color = backgroundOf(original, boxOf(cornersOf(line, sharp)));
+      const highest = heightOf(line, lines);
+      let height = 0.95;
+      // Up to the border of a cell: a row in which no point has the color behind the text.
+      for (const step = 1 / (line.size * scaleOf(sharp)); height < highest; height += step) {
+        const [, , [endX, endY], [x, y]] = cornersOf(line, sharp, height + 2 * step) as [unknown, unknown, [number, number], [number, number]];
+        const points = Array.from({ length: 24 }, (_, at) => original.getImageData(Math.round(x + (endX - x) * at / 23), Math.round(y + (endY - y) * at / 23), 1, 1).data);
+        if (points.every(([red, green, blue]) => `#${(red! << 16 | green! << 8 | blue!).toString(16).padStart(6, '0')}` !== color)) break;
+      }
+      covers.set(number, cover = { corners: cornersOf(line, sharp, Math.min(height, highest)), color });
+      return cover;
+    }
+
     function preview(): void {
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.drawImage(plain, 0, 0);
       for (const number of changes.keys()) {
-        const corners = cornersOf(lines[number]!, sharp);
-        context.fillStyle = backgroundOf(original, boxOf(corners));
+        const { corners, color } = coverOf(number);
+        context.fillStyle = color;
         context.beginPath();
         for (const [x, y] of corners) context.lineTo(x, y);
         context.fill();
@@ -156,7 +191,12 @@ export async function editTextOf(entry: PageEntry, { position, total }: EditOpti
       const absent = [...new Set([...missing.values()].flat())];
       confirm.disabled = !changes.size || tooLong.size > 0 || absent.length > 0;
       if (absent.length) say('textMissing', true, translate('textMissing').replace('{text}', absent.slice(0, 5).join(' ') + (absent.length > 5 ? ' …' : '')));
-      else if (tooLong.size) say('editTooLong', true);
+      else if (current !== undefined && tooLong.has(current)) say('editTooLong', true);
+      else if (tooLong.size) {
+        const { text } = changes.get([...tooLong][0]!)!;
+        const letters = [...text];
+        say('editTooLongLine', true, translate('editTooLongLine').replace('{text}', () => letters.length > 30 ? `${letters.slice(0, 30).join('')}…` : text));
+      }
       else if (line?.refusal) say(refusals[line.refusal], true);
       else if (line?.incomplete && !changes.has(current!)) say('editIncomplete');
       else if (!lines.some(({ refusal }) => !refusal)) say('editNone');
@@ -200,6 +240,7 @@ export async function editTextOf(entry: PageEntry, { position, total }: EditOpti
         }
       }
       buttons.get(current)!.classList.add('changed');
+      buttons.get(current)!.classList.toggle('wrong', tooLong.has(current) || missing.has(current));
       advise();
       preview();
     }
@@ -233,7 +274,7 @@ export async function editTextOf(entry: PageEntry, { position, total }: EditOpti
     restore.addEventListener('click', () => {
       if (current === undefined) return;
       for (const list of [changes, tooLong, missing]) list.delete(current);
-      buttons.get(current)!.classList.remove('changed');
+      buttons.get(current)!.classList.remove('changed', 'wrong');
       preview();
       select(current);
     }, { signal });

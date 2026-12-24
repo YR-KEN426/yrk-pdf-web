@@ -73,6 +73,12 @@ test('says what is wrong, gives the old text back, and changes nothing on cancel
   await dialog(page).locator('#edit-input').fill('long '.repeat(20));
   await expect(status).toHaveText(th.editTooLong);
   await expect(confirm).toBeDisabled();
+  // Another line is chosen: the message says which one is too long.
+  await line(page, 'Test Person').click();
+  await expect(status).toContainText('long long');
+  await expect(line(page, 'Quotation One')).toHaveClass(/wrong/);
+  await line(page, 'Quotation One').click();
+  await expect(status).toHaveText(th.editTooLong);
   await dialog(page).locator('#edit-input').fill('漢');
   await expect(status).toHaveText(th.textMissing.replace('{text}', '漢'));
   await dialog(page).locator('#edit-restore').click();

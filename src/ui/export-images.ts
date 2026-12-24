@@ -28,18 +28,27 @@ export async function exportImages(pages: Pages, { signal, positions, kind, dpi,
     const digits = String(pages.length).length; // So that files sort in the order of the pages.
     const extension = kind === 'jpeg' ? 'jpg' : 'png';
     const zip = new ZipWriter();
+    /** Pages that are too large at this resolution, as the user counts them. */
+    const skipped: number[] = [];
     let single: Uint8Array<ArrayBuffer> | undefined;
     for (const [index, position] of positions.entries()) {
       onProgress(index + 1, positions.length);
       await breathe();
       const page = pages[position]!;
       const overlays = await allOverlays(page, position, pages.length);
-      const bytes = await pageImage({ ...page, overlays }, dpi, kind, signal);
+      const bytes = await pageImage({ ...page, overlays }, dpi, kind, signal).catch((error: unknown) => {
+        if (!(error instanceof PageTooLarge) || skipped.length === positions.length - 1) throw error;
+        skipped.push(position + 1);
+        return 'skipped' as const;
+      });
+      if (bytes === 'skipped') continue;
       if (!bytes || signal.aborted) return false;
       if (positions.length === 1) single = bytes;
       else zip.add({ name: `${name}-${String(position + 1).padStart(digits, '0')}.${extension}`, bytes });
     }
-    if (missing && !await ask({ title: 'saveWarning', details: ['imagesMissing'], confirm: 'saveAnyway' }, signal)) return false;
+    const warnings: TranslationKey[] = [...skipped.length ? ['imagesSkipped'] as const : [], ...missing ? ['imagesMissing'] as const : []];
+    const list = skipped.slice(0, 10).join(', ') + (skipped.length > 10 ? ', …' : '');
+    if (warnings.length && !await ask({ title: 'saveWarning', details: warnings, confirm: 'saveAnyway', pages: list }, signal)) return false;
     if (signal.aborted) return false;
     if (single) download(new Blob([single], { type: `image/${kind}` }), `${name}-${positions[0]! + 1}.${extension}`);
     else download(zip.finish(), `${name}${translate('imagesSuffix')}.zip`);
