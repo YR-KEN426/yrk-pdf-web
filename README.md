@@ -23,3 +23,14 @@ npm run dev
 Apache-2.0 ([LICENSE](LICENSE)). ชื่อและไอคอน YRK ไม่อยู่ในใบอนุญาตนี้
 
 The YRK name and icons are excluded from this license.
+
+ให้ใช้ฟรีตามสภาพที่เป็นอยู่ โดยไม่มีการรับประกันใด ๆ โปรดตรวจผลลัพธ์ก่อนนำไปใช้
+
+Provided "as is", without warranty of any kind. Check the result before you rely on it.
+
+นโยบายความเป็นส่วนตัว / Privacy policy: [ไทย](https://pdfweb.yrklab.com/privacy/) · [English](https://pdfweb.yrklab.com/en/privacy/)
+
+ช่องโหว่ด้านความปลอดภัย แจ้งที่ support@yrklab.com โดยใส่คำว่า "Security" ในหัวเรื่อง อย่าแจ้งใน Issue สาธารณะ
+
+Report security problems to support@yrklab.com with "Security" in the subject, not in a public issue.
+

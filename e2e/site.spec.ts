@@ -436,6 +436,17 @@ test('every page links to the privacy policy in both languages', async ({ page, 
   }
 });
 
+test('every tool page shows the terms of use and the source code', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of addresses) {
+    const text = path.startsWith('/en/') ? en : th;
+    await page.goto(path);
+    for (const part of [text.legalUse, text.legalSignature, text.legalName]) await expect(page.locator('.legal').getByText(part, { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: text.sourceCode, exact: true })).toHaveAttribute('href', 'https://github.com/YR-KEN426/yrk-pdf-web');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
+  }
+});
+
 test('privacy pages fit a small phone and follow the theme', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ colorScheme: 'dark' });

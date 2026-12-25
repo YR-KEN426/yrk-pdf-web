@@ -152,6 +152,8 @@ section.windows-band { border-top: 1px solid var(--windows-border); }
 .footer { padding-block: 18px 28px; border-top: 1px solid #313740; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-size: 15px; color: #c3c9d2; }
 .footer span { margin-right: auto; }
 .footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.legal { padding-bottom: 28px; font-size: 14px; line-height: 1.6; color: #c3c9d2; }
+.legal p { max-width: 95ch; margin: 0 0 8px; }
 .english-offer { display: none; margin: 0; padding: 6px 16px; background: var(--text); color: var(--bg); text-align: center; font-size: 16px; }
 [data-offer-english] body:not(.working) .english-offer { display: block; }
 .english-offer a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 8px; font-weight: 600; }
