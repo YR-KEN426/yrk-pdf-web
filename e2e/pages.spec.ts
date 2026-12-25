@@ -115,7 +115,7 @@ test('selects pages with the mouse, Shift and the keyboard, and shows more than 
   expect(focused).toBe(first);
   await expect(cells(page).first()).not.toBeFocused();
 
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(status).toHaveText('2 pages selected');
   await expect(cells(page).first()).toHaveAttribute('aria-label', 'Page 1');
   await page.getByRole('button', { name: en.selectAll }).click();
@@ -161,7 +161,7 @@ test('fits a 320px screen with pages open', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openPages(page, 5);
   for (const language of ['TH', 'EN']) {
-    await page.getByRole('button', { name: language, exact: true }).click();
+    await page.getByRole('link', { name: language, exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });

@@ -1,6 +1,7 @@
 import { PDFDocument, PDFName, decodePDFRawStream, type PDFArray, type PDFRawStream } from '@cantoo/pdf-lib';
 import { expect, test, type Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
+import { sitePages } from '../build/page-texts';
 import th from '../src/i18n/th.json' with { type: 'json' };
 import en from '../src/i18n/en.json' with { type: 'json' };
 import { add, bytes, cells, choose, pdf, read, save, tool, watchPage, type TestFile } from './helpers';
@@ -290,7 +291,7 @@ test('new screens fit a phone in both languages', async ({ page }) => {
   await page.locator('#order-confirm').click();
   await expect(cells(page)).toHaveCount(3);
   for (const [language, text] of [['TH', th], ['EN', en]] as const) {
-    await page.getByRole('button', { name: language, exact: true }).click();
+    await page.getByRole('link', { name: language, exact: true }).click();
     for (const name of [text.makeSheets, text.exportImages, text.placeContent, text.addText, text.watermark, text.edgesShort, text.signatureTool, text.stampTool]) {
       await tool(page, name).click();
       if (name === text.signatureTool) await expect(page.locator('#signature-dialog')).toBeVisible();
@@ -326,7 +327,7 @@ test('leaves nothing in the browser but the language and the theme', async ({ pa
   await choose(page, await pdf('A', 3), await picture(page, 'secret-name.png', 40, 20));
   await page.locator('#order-confirm').click();
   await expect(cells(page)).toHaveCount(4);
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await page.locator('#theme-button').click();
   await tool(page, en.placeContent).click();
   await page.getByRole('button', { name: en.symbolCheck }).click();
@@ -353,8 +354,8 @@ test('leaves nothing in the browser but the language and the theme', async ({ pa
   }));
   expect(kept).toEqual({ local: ['language', 'theme'], session: 0, cookie: '', databases: 0, caches: 0, workers: 0 });
   expect(await context.cookies()).toEqual([]);
-  expect(page.url()).toMatch(/^http:\/\/127\.0\.0\.1:4173\/#?$/);
-  expect(await page.title()).toBe(en.title);
+  expect(page.url()).toMatch(/^http:\/\/127\.0\.0\.1:4173\/en\/$/);
+  expect(await page.title()).toBe(sitePages[0]!.texts.en.title);
 });
 
 test('moves a small symbol from anywhere on it, and sizes it by its corner', async ({ page }) => {

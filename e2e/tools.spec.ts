@@ -243,7 +243,7 @@ test('fits a phone in both languages, with every tool in reach', async ({ page }
   for (const [language, text] of [['TH', th], ['EN', en]] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     if (language === 'TH') await page.locator('#order-confirm').click();
-    await page.getByRole('button', { name: language, exact: true }).click();
+    await page.getByRole('link', { name: language, exact: true }).click();
     await expect(page.locator('#page-count')).toHaveText(text.pageCount.replace('{n}', '4'));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     await tool(page, text.splitFile).click();

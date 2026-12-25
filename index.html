@@ -2,28 +2,16 @@
 <html lang="th">
   <head>
     <meta charset="UTF-8">
-    <meta name="description" content="รวม แยก จัดหน้า แปลง PDF ใส่ข้อความ ลายเซ็น และตรายางในเบราว์เซอร์ ไม่ต้องสมัคร ไฟล์ไม่ถูกอัปโหลด Merge, split, organize and convert PDFs, and add text, signatures or stamps, in your browser. Files are not uploaded.">
-    <link rel="canonical" href="https://pdfweb.yrklab.com/">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="YRK PDF Web">
-    <meta property="og:title" content="YRK PDF Web — จัดการ PDF ฟรีในเบราว์เซอร์">
-    <meta property="og:description" content="รวม แยก แก้ข้อความ ใส่ลายเซ็น และเปิดแบบ DWG ได้ทั้งคอมและมือถือ ไม่ต้องสมัคร ไฟล์ไม่ถูกอัปโหลด Free PDF tools in your browser.">
-    <meta property="og:url" content="https://pdfweb.yrklab.com/">
-    <meta property="og:image" content="https://pdfweb.yrklab.com/og.jpg">
-    <meta property="og:image:type" content="image/jpeg">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="YRK PDF Web บนคอมและมือถือ">
-    <meta name="twitter:card" content="summary_large_image">
+    <!-- page:head -->
     <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="/favicon.ico" sizes="any">
-    <title>YRK PDF Web — รวม แยก และแปลง PDF ในเบราว์เซอร์</title>
     <link rel="preload" href="/src/assets/fonts/IBMPlexSansThai-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/src/assets/fonts/IBMPlexSansThai-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <script src="/theme.js" data-languages></script>
+    <script src="/theme.js" data-english="/en/"></script>
   </head>
   <body>
+    <p class="english-offer" lang="en">This page is also in English. <a href="/en/" data-language="en">View in English</a></p>
     <header class="hero-band">
       <div class="container site-header">
         <div class="brand"><span class="brand-mark" aria-hidden="true" data-i18n="mark"></span><span data-i18n="name"></span></div>
@@ -31,8 +19,8 @@
           <a href="#tools" data-i18n="tools"></a>
           <a href="https://pdf.yrklab.com" data-i18n="windows"></a>
           <div class="language">
-            <button type="button" data-language="th" lang="th" aria-pressed="true" data-i18n="th"></button>
-            <button type="button" data-language="en" lang="en" aria-pressed="false" data-i18n="en"></button>
+            <a href="/" data-language="th" lang="th" hreflang="th" aria-current="true" data-i18n="th"></a>
+            <a href="/en/" data-language="en" lang="en" hreflang="en" data-i18n="en"></a>
           </div>
           <button type="button" class="theme-button" id="theme-button" data-i18n-label="useDark">
             <svg class="moon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
@@ -45,11 +33,12 @@
       <section class="hero-band">
         <div class="container hero">
           <div class="hero-copy">
-            <h1><span data-i18n="headline"></span><br><span data-i18n="headlineEnd"></span></h1>
-            <p class="description"><span data-i18n="description"></span> <span class="nowrap" data-i18n="noSignup"></span></p>
+            <!-- page:crumb -->
+            <h1 data-part="heading"><span data-i18n="headline"></span><br><span data-i18n="headlineEnd"></span></h1>
+            <p class="description" data-part="lead"><span data-i18n="description"></span> <span class="nowrap" data-i18n="noSignup"></span></p>
             <button class="cta" type="button" id="choose-files" data-choose-file>
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-              <span data-i18n="chooseFiles"></span>
+              <span data-part="choose"><span data-i18n="chooseFiles"></span></span>
             </button>
             <span class="drop-hint" data-i18n="dropHint"></span>
             <p class="limits" data-i18n="sizeLimits"></p>
@@ -151,6 +140,7 @@
           </li>
         </ul>
       </section>
+      <!-- page:guide -->
       <section class="windows-band" id="windows">
         <div class="container windows">
           <div class="windows-copy"><h2><span data-i18n="windowsHeading"></span> <span data-i18n="windowsUse"></span></h2><p><span data-i18n="windowsDescription"></span> <span class="nowrap" data-i18n="free"></span></p></div>

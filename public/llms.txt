@@ -1,0 +1,31 @@
+# YRK PDF Web
+
+> Free PDF tools and a DWG viewer that run in the browser, in Thai and English. No sign-up. Files are opened and changed on the user's device and are not uploaded.
+
+YRK PDF Web (https://pdfweb.yrklab.com/) is made by YRK LAB and is open source under Apache-2.0: https://github.com/YR-KEN426/yrk-pdf-web
+
+It has 16 tools: merge, split, organize pages, images to PDF, PDF to images, several pages per sheet and booklets, images and symbols, add text, edit existing text, watermark, headers, footers and page numbers, signature picture, amounts in Thai or English words, stamps including the Thai certified true copy stamp, open DWG and DXF drawings, and measure between two points in a drawing.
+
+Limits: PDFs, AI files and images up to 100 MB together. DWG or DXF drawings up to 20 MB each on a computer and 5 MB on a phone. Edited text uses the Sarabun font. Signatures are pictures, not digital signatures with a certificate. It does not convert to Word or Excel, read scans (OCR), fill in forms, set passwords or permanently remove confidential information. The free Windows program does: https://pdf.yrklab.com/en/
+
+## Guides in English
+
+- [Merge PDF files](https://pdfweb.yrklab.com/en/merge-pdf/)
+- [Split a PDF](https://pdfweb.yrklab.com/en/split-pdf/)
+- [Edit text in a PDF](https://pdfweb.yrklab.com/en/edit-pdf-text/)
+- [Add a signature to a PDF](https://pdfweb.yrklab.com/en/sign-pdf/)
+- [Stamp a PDF](https://pdfweb.yrklab.com/en/certified-copy-stamp/)
+- [Convert images to PDF](https://pdfweb.yrklab.com/en/jpg-to-pdf/)
+- [Open DWG drawings](https://pdfweb.yrklab.com/en/dwg-viewer/)
+- [Privacy policy](https://pdfweb.yrklab.com/en/privacy/)
+
+## คู่มือภาษาไทย
+
+- [รวมไฟล์ PDF](https://pdfweb.yrklab.com/merge-pdf/)
+- [แยกไฟล์ PDF](https://pdfweb.yrklab.com/split-pdf/)
+- [แก้ไขข้อความใน PDF](https://pdfweb.yrklab.com/edit-pdf-text/)
+- [ใส่ลายเซ็นใน PDF](https://pdfweb.yrklab.com/sign-pdf/)
+- [ประทับตราสำเนาถูกต้อง](https://pdfweb.yrklab.com/certified-copy-stamp/)
+- [แปลงรูปเป็น PDF](https://pdfweb.yrklab.com/jpg-to-pdf/)
+- [เปิดไฟล์ DWG](https://pdfweb.yrklab.com/dwg-viewer/)
+- [นโยบายความเป็นส่วนตัว](https://pdfweb.yrklab.com/privacy/)

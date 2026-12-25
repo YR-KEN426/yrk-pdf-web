@@ -83,7 +83,7 @@ test('warns about a digital signature in both languages', async ({ page }) => {
   await expect(ask(page).getByText(th.saveSignature)).toBeVisible();
   await expect(ask(page).getByText(th.saveNoPassword)).toHaveCount(0);
   await ask(page).getByRole('button', { name: th.cancel }).click();
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await page.getByRole('button', { name: en.savePdf }).click();
   await expect(ask(page).getByText(en.saveSignature)).toBeVisible();
 });

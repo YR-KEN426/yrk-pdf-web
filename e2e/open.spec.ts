@@ -1,6 +1,7 @@
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, truncateSync, writeFileSync } from 'node:fs';
+import { sitePages } from '../build/page-texts';
 import th from '../src/i18n/th.json' with { type: 'json' };
 import en from '../src/i18n/en.json' with { type: 'json' };
 
@@ -40,9 +41,9 @@ test('opens a PDF with a same-origin worker and leaves no trace of the name', as
   await expectOpen(page, 'plain.pdf');
   await expect(page.locator('#file-name')).toBeFocused();
   expect(page.url()).toBe(`${baseURL}/`);
-  await expect(page).toHaveTitle(th.title);
+  await expect(page).toHaveTitle(sitePages[0]!.texts.th.title);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, '']);
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(page.getByText('3 pages')).toBeVisible();
   await page.getByRole('button', { name: en.closeFile }).click();
   await expect(page.locator('#home')).toBeVisible();
@@ -201,7 +202,7 @@ test('dialog and open file fit a 320px screen in both languages', async ({ page 
   await page.setViewportSize({ width: 320, height: 640 });
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   for (const [language, text] of [['TH', th], ['EN', en]] as const) {
-    await page.getByRole('button', { name: language, exact: true }).click();
+    await page.getByRole('link', { name: language, exact: true }).click();
     await choose(page, fixture('aes-256.pdf'));
     await expect(page.getByLabel(text.passwordLabel)).toBeVisible();
     await fits();

@@ -3,11 +3,11 @@ import { cadAssetsPlugin } from './build/cad-assets.ts';
 import { cspPlugin } from './build/csp.ts';
 import { licensesPlugin } from './build/licenses.ts';
 import { pdfjsAssetsPlugin } from './build/pdfjs-assets.ts';
-import { staticTextPlugin } from './build/static-text.ts';
+import { sitePagesPlugin } from './build/site-pages.ts';
 
 export default defineConfig({
   base: '/',
-  plugins: [staticTextPlugin(), cspPlugin(), licensesPlugin(), pdfjsAssetsPlugin()],
+  plugins: [sitePagesPlugin(), cspPlugin(), licensesPlugin(), pdfjsAssetsPlugin()],
   worker: { format: 'es', plugins: () => [cadAssetsPlugin()] },
   build: {
     modulePreload: { polyfill: false },

@@ -11,18 +11,17 @@
   document.documentElement.dataset.theme = theme;
 })();
 
-// The page is written in Thai. For another language, wait for the script that changes it rather than show both.
+// Each language has its own address, so what a page says never depends on the browser: search engines read it as it is.
+// Only someone who chose English before goes from the Thai home page to the English one. Others are told that it exists.
 (function () {
-  const page = document.documentElement;
-  if (!document.currentScript.hasAttribute('data-languages')) return;
+  const english = document.currentScript.dataset.english;
+  if (!english) return;
   let language;
   try {
     language = localStorage.getItem('language');
   } catch {
-    // Follow the browser when storage is unavailable.
+    // Without storage there is no choice to follow.
   }
-  if (language !== 'th' && language !== 'en') language = navigator.language.toLowerCase().startsWith('th') ? 'th' : 'en';
-  if (language === 'th') return;
-  page.setAttribute('data-waiting', '');
-  document.addEventListener('DOMContentLoaded', () => page.removeAttribute('data-waiting'));
+  if (language === 'en' && location.pathname === '/') location.replace(english + location.search + location.hash);
+  else if (language !== 'th' && !navigator.language.toLowerCase().startsWith('th')) document.documentElement.setAttribute('data-offer-english', '');
 })();

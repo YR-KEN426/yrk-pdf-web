@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { CSP } from '../build/csp';
+import { sitePages } from '../build/page-texts';
+import { address, languages } from '../build/site-pages';
 import th from '../src/i18n/th.json' with { type: 'json' };
 import en from '../src/i18n/en.json' with { type: 'json' };
+import { cells, choose, pdf } from './helpers';
+
+const home = sitePages[0]!.texts;
+const addresses = sitePages.flatMap(page => languages.map(language => address(page.path, language)));
 
 test('production pages load without external requests or policy violations', async ({ page, baseURL }) => {
   const errors: string[] = [];
@@ -19,7 +25,7 @@ test('production pages load without external requests or policy violations', asy
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(th.headline + th.headlineEnd);
   await expect(page.getByText(th.name, { exact: true })).toBeVisible();
-  for (const path of ['/', '/privacy/', '/en/privacy/', '/licenses.html']) {
+  for (const path of [...addresses, '/privacy/', '/en/privacy/', '/licenses.html']) {
     await page.goto(path);
     expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).toBe(CSP);
     expect(await page.locator('head').evaluate(head => {
@@ -110,44 +116,164 @@ test('switches language and remembers the selection', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'th');
   await expect(page.getByText(th.description)).toBeVisible();
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page).toHaveTitle(en.title);
+  await expect(page).toHaveTitle(home.en.title);
   await expect(page.getByText(en.description)).toBeVisible();
   await page.reload();
   await expect(page.getByText(en.description)).toBeVisible();
-  await page.getByRole('button', { name: 'TH' }).click();
-  await expect(page).toHaveTitle(th.title);
+  await page.getByRole('link', { name: 'TH', exact: true }).click();
+  await expect(page).toHaveTitle(home.th.title);
   await page.reload();
   await expect(page.getByText(th.description)).toBeVisible();
 });
 
 test.describe('English browser locale', () => {
   test.use({ locale: 'en-US' });
+  const offer = 'This page is also in English.';
 
-  test('defaults to English and remembers Thai over the locale', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.getByText(en.description)).toBeVisible();
-    await page.getByRole('button', { name: 'TH' }).click();
-    await page.reload();
+  test('gets the page it asked for, and hears about the English one', async ({ page }) => {
+    await page.goto('/merge-pdf/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'th');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('รวมไฟล์ PDF');
+    await expect(page.getByText(offer)).toBeVisible();
+    await page.getByRole('link', { name: 'View in English' }).click();
+    await expect(page).toHaveURL('/en/merge-pdf/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Merge PDF files');
+    await expect(page.getByText(offer)).toHaveCount(0);
+    // The home page follows the choice, and choosing Thai again ends it.
+    await page.goto('/#tools');
+    await expect(page).toHaveURL('/en/#tools');
+    await page.getByRole('link', { name: 'TH', exact: true }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByText(offer)).toBeHidden();
+    await page.reload();
     await expect(page.getByText(th.description)).toBeVisible();
   });
 
-  test('falls back to English with an invalid stored language', async ({ page }) => {
+  test('works with an invalid stored language and without storage', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('language', 'invalid'));
     await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  });
-
-  test('falls back to English when storage is unavailable', async ({ page }) => {
+    await expect(page.getByText(offer)).toBeVisible();
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
     });
     await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'th');
+    await expect(page.getByText(offer)).toBeVisible();
+    await page.goto('/en/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
+});
+
+test('every page names itself and its other language for search engines', async ({ page, request }) => {
+  const seen = new Set<string>();
+  for (const { path, texts } of sitePages) {
+    for (const language of languages) {
+      // As a search engine first gets it, before any script runs.
+      const html = await (await request.get(address(path, language))).text();
+      expect(html).toContain(`<html lang="${language}">`);
+      expect(html).toContain(`<title>${texts[language].title}</title>`);
+      expect(html).not.toContain('<!-- page:');
+      await page.goto(address(path, language));
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      await expect(page.locator('h1:visible')).toHaveCount(1);
+      const links = await page.locator('link[rel="canonical"], link[rel="alternate"]').evaluateAll(all => all.map(link => [link.getAttribute('hreflang'), link.getAttribute('href')]));
+      const at = (code: 'th' | 'en') => `https://pdfweb.yrklab.com${address(path, code)}`;
+      expect(links).toEqual([[null, at(language)], ['th', at('th')], ['en', at('en')], ['x-default', at('en')]]);
+      JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+      for (const text of [texts[language].title, texts[language].description]) {
+        expect(seen.has(text), text).toBe(false);
+        seen.add(text);
+      }
+    }
+  }
+});
+
+test('the sitemap lists pages that exist, and robots.txt and llms.txt point to them', async ({ request }) => {
+  const read = async (path: string) => { const response = await request.get(path); expect(response.status(), path).toBe(200); return response.text(); };
+  const listed = [...(await read('/sitemap.xml')).matchAll(/<loc>https:\/\/pdfweb\.yrklab\.com([^<]+)<\/loc>/g)].map(match => match[1]!);
+  expect(listed.sort()).toEqual([...addresses, '/privacy/', '/en/privacy/'].sort());
+  for (const path of listed) expect(await read(path)).toContain(`<link rel="canonical" href="https://pdfweb.yrklab.com${path}">`);
+  expect(await read('/robots.txt')).toContain('Sitemap: https://pdfweb.yrklab.com/sitemap.xml');
+  const linked = [...(await read('/llms.txt')).matchAll(/\(https:\/\/pdfweb\.yrklab\.com([^)]+)\)/g)].map(match => match[1]!);
+  for (const path of listed) if (!['/', '/en/'].includes(path)) expect(linked).toContain(path);
+  for (const path of linked) expect([...listed, '/']).toContain(path);
+});
+
+test('the button of a tool page opens that tool', async ({ page }) => {
+  for (const [path, dialog] of [['/en/split-pdf/', '#split-dialog'], ['/sign-pdf/', '#signature-dialog'], ['/certified-copy-stamp/', '#stamp-dialog']] as const) {
+    await page.goto(path);
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#choose-files').click();
+    await (await chooser).setFiles([await pdf('A', 3)]);
+    await expect(page.locator(dialog), path).toBeVisible();
+  }
+});
+
+test('changing the language keeps the open file, and the page behind it changes too', async ({ page }) => {
+  await page.goto('/merge-pdf/');
+  await choose(page, await pdf('A', 2));
+  await expect(cells(page)).toHaveCount(2);
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
+  await expect(page).toHaveURL('/en/merge-pdf/');
+  await expect(page).toHaveTitle(sitePages.find(({ path }) => path === 'merge-pdf/')!.texts.en.title);
+  await expect(cells(page)).toHaveCount(2);
+  await page.getByRole('button', { name: en.closeFile }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Merge PDF files');
+  await expect(page.getByRole('heading', { name: 'How to do it' })).toBeVisible();
+  await expect(page.locator('#home')).not.toContainText('วิธีใช้');
+  await expect(page.locator('#choose-files')).toBeFocused();
+});
+
+test('offline, the parts that stay in the old language say so, and a second click changes them', async ({ page, context }) => {
+  await page.goto('/merge-pdf/');
+  await choose(page, await pdf('A', 1));
+  await expect(cells(page)).toHaveCount(1);
+  await context.setOffline(true);
+  const english = page.getByRole('link', { name: 'EN', exact: true });
+  await english.click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const heading = page.locator('[data-part="heading"]');
+  await expect(heading).toHaveAttribute('lang', 'th');
+  await expect(heading).toHaveText('รวมไฟล์ PDF');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://pdfweb.yrklab.com/en/merge-pdf/');
+  await expect(cells(page)).toHaveCount(1);
+  await page.getByRole('button', { name: en.closeFile }).click();
+  await english.click();
+  await expect(heading).toHaveText('รวมไฟล์ PDF');
+  await context.setOffline(false);
+  await english.click();
+  await expect(heading).toHaveText('Merge PDF files');
+  await expect(page.locator('[data-part][lang]')).toHaveCount(0);
+});
+
+test('choosing the language of the page stays on it, and ends the offer of English', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ locale: 'en-US', baseURL });
+  await page.goto('/split-pdf/');
+  await expect(page.locator('.english-offer')).toBeVisible();
+  await page.evaluate(() => { document.documentElement.dataset.same = 'yes'; });
+  await page.getByRole('link', { name: 'TH', exact: true }).click();
+  await expect(page.locator('.english-offer')).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-same', 'yes');
+  await page.reload();
+  await expect(page.locator('.english-offer')).toBeHidden();
+  await page.close();
+});
+
+test('going back after a language change keeps the open file', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: th.tools, exact: true }).click();
+  await expect(page).toHaveURL('/#tools');
+  await choose(page, await pdf('A', 2));
+  await expect(cells(page)).toHaveCount(2);
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
+  await expect(page).toHaveURL('/en/');
+  await page.evaluate(() => { document.documentElement.dataset.same = 'yes'; });
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('html')).toHaveAttribute('data-same', 'yes');
+  await expect(cells(page)).toHaveCount(2);
 });
 
 test('language switch works with unavailable storage', async ({ page }) => {
@@ -155,18 +281,17 @@ test('language switch works with unavailable storage', async ({ page }) => {
     Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(page.getByText(en.description)).toBeVisible();
 });
 
 test('fits 320px and 375px screens in both languages', async ({ page }) => {
-  await page.goto('/');
-  for (const width of [320, 375]) {
-    await page.setViewportSize({ width, height: 640 });
-    for (const language of ['TH', 'EN']) {
-      await page.getByRole('button', { name: language }).click();
+  for (const path of addresses) {
+    await page.goto(path);
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 640 });
       await page.evaluate(() => document.fonts.ready);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
     }
   }
 });
@@ -180,22 +305,24 @@ test('the first page does not wait for the parts that shape Thai or read PDFs', 
 });
 
 test('a shared link shows a picture that exists at the stated size', async ({ page }) => {
-  await page.goto('/');
-  const meta = (name: string) => page.locator(`meta[property="og:${name}"]`).getAttribute('content');
-  expect(await meta('title')).toContain('YRK PDF Web');
-  expect(await meta('description')).toContain('ไม่ถูกอัปโหลด');
-  expect(await meta('type')).toBe('website');
-  expect(await meta('url')).toBe('https://pdfweb.yrklab.com/');
-  const picture = new URL((await meta('image'))!);
-  expect(picture.origin).toBe('https://pdfweb.yrklab.com');
-  const size = await page.evaluate(async path => {
-    const image = new Image();
-    image.src = path;
-    await image.decode();
-    return [image.naturalWidth, image.naturalHeight].map(String);
-  }, picture.pathname);
-  expect(size).toEqual(['1200', '630']);
-  expect([await meta('image:width'), await meta('image:height')]).toEqual(size);
+  for (const [path, title, uploaded] of [['/', 'YRK PDF Web', 'ไม่ถูกอัปโหลด'], ['/en/dwg-viewer/', 'DWG viewer', 'not uploaded']] as const) {
+    await page.goto(path);
+    const meta = (name: string) => page.locator(`meta[property="og:${name}"]`).getAttribute('content');
+    expect(await meta('title')).toContain(title);
+    expect(await meta('description')).toContain(uploaded);
+    expect(await meta('type')).toBe('website');
+    expect(await meta('url')).toBe(`https://pdfweb.yrklab.com${path}`);
+    const picture = new URL((await meta('image'))!);
+    expect(picture.origin).toBe('https://pdfweb.yrklab.com');
+    const size = await page.evaluate(async path => {
+      const image = new Image();
+      image.src = path;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight].map(String);
+    }, picture.pathname);
+    expect(size).toEqual(['1200', '630']);
+    expect([await meta('image:width'), await meta('image:height')]).toEqual(size);
+  }
 });
 
 test('home has sixteen tools, and each opens a file chooser', async ({ page }) => {
@@ -250,7 +377,7 @@ test('theme follows system changes, then persists an explicit override', async (
   await expect(html).toHaveAttribute('data-theme', 'light');
   await page.getByRole('button', { name: th.useDark }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(page.getByRole('button', { name: en.useLight })).toBeVisible();
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
@@ -290,15 +417,18 @@ test('theme works without storage', async ({ page }) => {
 test('every page links to the privacy policy in both languages', async ({ page, request }) => {
   await page.goto('/');
   for (const [language, text, address, title] of [['TH', th, '/privacy/', th.privacy], ['EN', en, '/en/privacy/', en.privacy]] as const) {
-    await page.getByRole('button', { name: language, exact: true }).click();
-    for (const name of [text.howFiles, text.privacy]) await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', address);
+    await page.getByRole('link', { name: language, exact: true }).click();
+    const policies = await page.locator('a[href*="privacy"]').evaluateAll(all => all.map(link => link.getAttribute('href')));
+    expect(policies).toEqual(Array<string>(3).fill(address));
+    for (const name of [text.howFiles, text.privacy]) await expect(page.getByRole('link', { name, exact: true }).last()).toBeVisible();
     await page.getByRole('link', { name: text.howFiles, exact: true }).click();
     await expect(page).toHaveURL(address);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.goBack();
   }
-  for (const path of ['/', '/privacy/', '/en/privacy/', '/licenses.html']) {
+  await page.evaluate(() => localStorage.clear()); // Or the Thai home page goes on to the English one.
+  for (const path of [...addresses, '/privacy/', '/en/privacy/', '/licenses.html']) {
     await page.goto(path);
     const links = await page.locator('a[href^="/"]').evaluateAll(all => all.map(link => link.getAttribute('href')!));
     expect(links.length).toBeGreaterThan(0);
@@ -319,7 +449,7 @@ test('privacy pages fit a small phone and follow the theme', async ({ page }) =>
 test('compares with the Windows program in both languages', async ({ page }) => {
   await page.goto('/');
   for (const [language, text] of [['TH', th], ['EN', en]] as const) {
-    await page.getByRole('button', { name: language, exact: true }).click();
+    await page.getByRole('link', { name: language, exact: true }).click();
     const table = page.getByRole('table', { name: text.compareHeading });
     const cells = (name: string) => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) }).getByRole('cell');
     await expect(table.getByRole('columnheader')).toHaveText([text.compareWork, text.compareWeb, text.compareStore, text.compareExe, text.comparePortable]);
