@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Let a new release age for a week first; security updates are not held back by this.
+    cooldown:
+      default-days: 7
     ignore:
       # Keep the Node.js types on the same major version as the runtime.
       - dependency-name: "@types/node"
@@ -15,6 +18,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Let a new release age for a week first; security updates are not held back by this.
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
         update-types: [minor, patch]
