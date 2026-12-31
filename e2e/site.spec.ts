@@ -122,6 +122,8 @@ test('switches language and remembers the selection', async ({ page }) => {
   await expect(page.getByText(en.description)).toBeVisible();
   await page.reload();
   await expect(page.getByText(en.description)).toBeVisible();
+  await expect(page.locator('.brand-mark')).toHaveCount(1);
+  await expect(page.locator('.brand')).toHaveText(en.name); // The mark is a drawing, not a letter.
   await page.getByRole('link', { name: 'TH', exact: true }).click();
   await expect(page).toHaveTitle(home.th.title);
   await page.reload();
