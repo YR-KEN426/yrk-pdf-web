@@ -284,7 +284,7 @@ export const sitePages: SitePage[] = [
         steps: ['กด "เลือกไฟล์ DWG หรือ DXF" แล้วรอเว็บแปลงแบบในเครื่องของคุณ', 'ซูมและเลื่อนดูแบบ เปิดหรือปิดเลเยอร์ที่ต้องการ', 'ถ้าแบบระบุหน่วย เปิดไม้บรรทัดแล้วแตะสองจุดในส่วนเดียวกันของแผ่น เพื่อวัดระยะโดยประมาณ', 'กด "บันทึก PDF" ถ้าต้องการส่งแบบเป็น PDF'],
         notes: ['ไฟล์ละไม่เกิน 20 MB บนคอมพิวเตอร์ และ 5 MB บนมือถือ', 'เปิด DWG ตั้งแต่ R13 ถึงรูปแบบ 2018 ได้', 'แบบอาจแสดงต่างจากต้นฉบับ และส่วนที่เว็บแสดงไม่ได้จะไม่อยู่ใน PDF ที่บันทึก ตรวจเทียบกับต้นฉบับก่อนนำไปใช้', 'เปิดดูและบันทึกเป็น PDF ได้ แต่แก้หรือบันทึกกลับเป็น DWG ไม่ได้'],
         questions: [
-          ['ต้องติดตั้ง AutoCAD หรือไม่', 'ไม่ต้อง เว็บเปิดแบบในเบราว์เซอร์ได้เลย'],
+          ['ต้องติดตั้งโปรแกรมเขียนแบบหรือไม่', 'ไม่ต้อง เว็บเปิดแบบในเบราว์เซอร์ได้เลย'],
           ['ทำไมวัดระยะไม่ได้', 'ถ้าแบบไม่ได้ระบุหน่วยหรือหน้านั้นไม่มีสเกล เว็บจะปิดไม้บรรทัดไว้เพื่อไม่ให้ได้ระยะผิด ถ้าวัดไม่ได้แค่บางจุด ให้เลือกสองจุดในส่วนเดียวกันของแผ่น'],
           ['วัดพื้นที่ในแบบได้หรือไม่', 'รุ่นเว็บวัดได้เฉพาะระยะระหว่างสองจุด ถ้าต้องการวัดพื้นที่ ใช้ <a href="https://pdf.yrklab.com/dwg-viewer/">โปรแกรม Windows</a> ซึ่งฟรีเหมือนกัน'],
         ],
@@ -299,7 +299,7 @@ export const sitePages: SitePage[] = [
         steps: ['Press "Choose a DWG or DXF file" and wait while the drawing is converted on your device.', 'Zoom and move around the drawing, and show or hide layers.', 'If the drawing names its unit, turn on the ruler and tap two points in the same part of the sheet for an approximate distance.', 'Press "Save PDF" to share the drawing as a PDF.'],
         notes: ['A drawing can be up to 20 MB on a computer and 5 MB on a phone.', 'DWG files from R13 up to the 2018 format open.', 'The drawing may look different from the original, and anything the site cannot show is also missing from the saved PDF. Compare it with the original before you use it.', 'You can view a drawing and save it as PDF, but not edit it or save it as DWG again.'],
         questions: [
-          ['Do I need AutoCAD?', 'No. The drawing opens in your browser.'],
+          ['Do I need a CAD program?', 'No. The drawing opens in your browser.'],
           ['Why can I not measure?', 'If the drawing does not name its unit, or the page has no scale, the ruler stays off so that it does not give a wrong distance. If only some points do not work, choose two in the same part of the sheet.'],
           ['Can I measure areas?', 'The web version measures only between two points. To measure areas, use the <a href="https://pdf.yrklab.com/en/dwg-viewer/">Windows program</a>, which is also free.'],
         ],
